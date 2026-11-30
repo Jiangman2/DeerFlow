@@ -1,0 +1,125 @@
+{
+  "isolated_arm64": {
+    "handler_had_matching_tests": false,
+    "native_64k_host_page_size_tested_in_isolation": false,
+    "production_model_calls": 0,
+    "service_acceptance": true,
+    "source_build_tests": [
+      "application/repository",
+      "application/service",
+      "router"
+    ],
+    "sso_and_recovery_checks": [
+      {
+        "check": "sso_register_login",
+        "passed": true
+      },
+      {
+        "check": "session_cache_reuses_identity",
+        "passed": true
+      },
+      {
+        "check": "frontend_sso_response_shape",
+        "passed": true
+      },
+      {
+        "check": "normal_user_native_role",
+        "passed": true
+      },
+      {
+        "check": "proxy_own_kb",
+        "passed": true
+      },
+      {
+        "check": "proxy_cross_tenant_denied",
+        "passed": true
+      },
+      {
+        "check": "second_worker_has_independent_cache",
+        "passed": true
+      },
+      {
+        "check": "admin_promotion_native_role",
+        "passed": true
+      },
+      {
+        "check": "admin_ui_policy",
+        "passed": true
+      },
+      {
+        "check": "guard_refuses_completed",
+        "passed": true
+      },
+      {
+        "check": "guard_refuses_new_revision",
+        "passed": true
+      },
+      {
+        "check": "guard_refuses_durable_work",
+        "passed": true
+      },
+      {
+        "check": "guarded_orphan_reparse_acknowledged",
+        "passed": true
+      },
+      {
+        "check": "guard_refuses_replayed_revision",
+        "passed": true
+      },
+      {
+        "check": "failed_document_guarded_reparse_accepted",
+        "passed": true
+      },
+      {
+        "check": "guard_refuses_failed_snapshot_completed",
+        "passed": true
+      },
+      {
+        "check": "guard_refuses_failed_revision_replayed",
+        "passed": true
+      },
+      {
+        "check": "guard_preserves_completed",
+        "passed": true
+      },
+      {
+        "check": "guard_closed_original_attempt",
+        "passed": true
+      },
+      {
+        "check": "cached_demotion_native_role_revoked",
+        "passed": true
+      },
+      {
+        "check": "cross_worker_cached_demotion_revoked",
+        "passed": true
+      },
+      {
+        "check": "cache_does_not_bypass_failed_role_sync",
+        "passed": true
+      },
+      {
+        "check": "mismatched_id_email_rejected",
+        "passed": true
+      },
+      {
+        "check": "mismatched_identity_did_not_promote_other_user",
+        "passed": true
+      },
+      {
+        "check": "sync_recovers_without_new_identity",
+        "passed": true
+      }
+    ],
+    "synthetic_database_only": true
+  },
+  "manifest": "sha256:665b9e7bcc43de36bddfac5393daa8413781140ae216bf0243b56a43c1e66396",
+  "operator_rollout": {
+    "date": "2026-11-30",
+    "matching_readbacks": 2,
+    "r3_app_replicas": 8,
+    "ready_endpoints": 8,
+    "source": "projection of production LIVE_FLEET_VERIFIED receipts"
+  },
+  "schema": "weknora-r3-acceptance.v1"
+}

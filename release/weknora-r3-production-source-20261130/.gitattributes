@@ -1,0 +1,2 @@
+excel/** -text whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab
+r3/** -text whitespace=cr-at-eol,blank-at-eol,blank-at-eof,space-before-tab
