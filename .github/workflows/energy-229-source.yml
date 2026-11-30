@@ -1,0 +1,23 @@
+name: Oil and Gas Daily 2.2.9 Source
+
+on:
+  pull_request:
+    paths:
+      - 'release/energy-portable-2.2.9-source-20261130/**'
+      - 'skills/public/energy-market-daily/**'
+      - '.github/workflows/energy-229-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-installed-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -B release/energy-portable-2.2.9-source-20261130/verify.py

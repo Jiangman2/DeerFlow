@@ -40,8 +40,6 @@ jobs:
         run: backend/.venv/bin/python -B deploy/enterprise/verify-post51-energy-source-20261116.py --ref HEAD
       - name: Current 2.1.8 sealed publication behavior
         run: backend/.venv/bin/python -B portable-skills/deployment/webhook-publication-fix-20261116-r1/check_local.py
-      - name: Verify installed 2.2.9 source archive
-        run: backend/.venv/bin/python -B release/energy-portable-2.2.9-source-20261130/verify.py
       - name: Scheduler 32 admission and lease-aware mode boundaries
         run: backend/.venv/bin/python -B -m pytest -p no:cacheprovider --confcutdir=portable-skills/deployment -q portable-skills/deployment/scheduler-concurrency-20261116-r1/test_activation.py portable-skills/deployment/scheduler-concurrency-20261116-r1/test_config_change.py
       - name: Portable 2.1.0 behavior and original renderer parity
