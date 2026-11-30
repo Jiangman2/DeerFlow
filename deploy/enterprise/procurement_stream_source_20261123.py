@@ -17,8 +17,55 @@ INVITE_ROUTE = b"""        location = /join {
 
 """
 
+
+WEKNORA_SSO_VERIFIER = "deploy/enterprise/verify-release-source-20261023.py"
+WEKNORA_SSO_VERIFIER_SHA256 = "ef6282ca3c7e1113cece44011d0b6755675b7357ea8a4c721f1209c01b29081f"
+WEKNORA_SSO_VERIFIER_CHANGES = (
+    (
+        (
+            b"WEKNORA_SSO_V41_SOURCE_SUCCESSOR = (\n"
+            b"    'gateway',\n"
+            b"    'backend/app/gateway/weknora_identity.py',\n"
+            b"    'f774c22763e0b2acbf3ef7ce267f9d51300ff3962f6d2daaf5955ea088347b45',\n"
+            b"    '320d95c40c54a379249564d06fbf91ae001cb10e1de78ba7271066dec163d8c8',\n"
+            b")\n"
+        ),
+        b"",
+    ),
+    (
+        b"    weknora_sso_v41_source_verified = False\n",
+        b"",
+    ),
+    (
+        (
+            b"                source_digest = hashlib.sha256(raw).hexdigest()\n"
+            b"                if source_digest != digest:\n"
+            b"                    if (component, name, digest, source_digest) != WEKNORA_SSO_V41_SOURCE_SUCCESSOR:\n"
+            b"                        raise AssertionError((component, name, 'SOURCE_HASH_MISMATCH'))\n"
+            b"                    weknora_sso_v41_source_verified = True\n"
+        ),
+        (
+            b"                if hashlib.sha256(raw).hexdigest() != digest:\n"
+            b"                    raise AssertionError((component, name, 'SOURCE_HASH_MISMATCH'))\n"
+        ),
+    ),
+    (
+        b"            'weknora_sso_v41_source_verified': weknora_sso_v41_source_verified,\n",
+        b"",
+    ),
+)
+
 def digest(raw):
     return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+
+def prior_weknora_verifier(current):
+    """Recover the procurement-era verifier from its exact WeKnora successor."""
+    current = current.replace(b"\r\n", b"\n")
+    for updated, previous in WEKNORA_SSO_VERIFIER_CHANGES:
+        assert current.count(updated) == 1, "WEKNORA_SSO_VERIFIER_PROJECTION_CHANGED"
+        current = current.replace(updated, previous, 1)
+    return current
+
 
 def historical_view(read):
     try:
@@ -40,6 +87,8 @@ def historical_view(read):
         if path == "k8s/local-pvc/nginx.conf" and digest(current) == INVITE_NGINX_SHA256:
             # Recover the exact November 23 file from the known November 27 successor.
             current = current.replace(b"\r\n", b"\n").replace(INVITE_ROUTE, b"", 1)
+        if path == WEKNORA_SSO_VERIFIER and digest(current) == WEKNORA_SSO_VERIFIER_SHA256:
+            current = prior_weknora_verifier(current)
         assert digest(current) == row["current_sha256"], (path, "PROCUREMENT_STREAM_CURRENT_CHANGED")
         parent = None if row["base_sha256"] is None else read(ARCHIVE + "baseline/" + path)
         assert (digest(parent) if parent is not None else None) == row["base_sha256"], (path, "PROCUREMENT_STREAM_PARENT_CHANGED")
