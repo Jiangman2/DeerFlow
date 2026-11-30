@@ -30,6 +30,7 @@ from app.gateway.routers import (
     dashboard,
     data_lake_auth,
     datalake,
+    digital_employee_chat,
     employee_analytics,
     employee_directory,
     features,
@@ -697,6 +698,9 @@ This gateway provides runtime endpoints for agent runs plus custom endpoints for
 
     # Machine-authenticated Group OA policy document integration.
     app.include_router(oa_policy_flow.router)
+
+    # Synchronous machine-to-machine chat for allowlisted published employees.
+    app.include_router(digital_employee_chat.router)
 
     from app.gateway.procurement_review.router import router as procurement_review_router
 

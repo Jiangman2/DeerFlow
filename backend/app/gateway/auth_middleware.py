@@ -32,6 +32,7 @@ from app.integrations.work.cards import CARD_CALLBACK_PATH
 from deerflow.runtime.user_context import reset_current_user, set_current_user
 
 _OA_POLICY_FLOW_PATH = "/api/v1/integrations/oa/policy-flow/jobs"
+_DIGITAL_EMPLOYEE_CHAT_PATH = "/api/v1/integrations/digital-employees/chat"
 
 # Paths that never require authentication.
 _PUBLIC_PATH_PREFIXES: tuple[str, ...] = (
@@ -89,6 +90,8 @@ _PUBLIC_EXACT_PATHS: frozenset[str] = frozenset(
         "/api/codex/deepseek/v1/responses",
         # The OA submission route authenticates its own scoped machine key.
         "/api/v1/integrations/oa/policy-flow/jobs",
+        # This exact chat route validates its own dedicated machine Bearer key.
+        _DIGITAL_EMPLOYEE_CHAT_PATH,
     }
 )
 
@@ -115,6 +118,26 @@ def _has_valid_oa_policy_flow_credential(request: Request) -> bool:
     return bool(supplied) and hmac.compare_digest(supplied, expected)
 
 
+def _is_digital_employee_chat_path(path: str) -> bool:
+    return path.rstrip("/") == _DIGITAL_EMPLOYEE_CHAT_PATH
+
+
+def _digital_employee_chat_config():
+    try:
+        from app.gateway.digital_employee_chat_config import load_digital_employee_chat_config
+
+        return load_digital_employee_chat_config()
+    except (TypeError, ValueError):
+        return None
+
+
+def _has_valid_digital_employee_chat_credential(request: Request) -> bool:
+    config = _digital_employee_chat_config()
+    authorization = request.headers.get("authorization", "")
+    supplied = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+    return bool(config and config.enabled and supplied) and hmac.compare_digest(supplied, config.api_key)
+
+
 class AuthMiddleware(BaseHTTPMiddleware):
     """Strict auth gate: reject requests without a valid session.
 
@@ -139,6 +162,31 @@ class AuthMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        if _is_digital_employee_chat_path(request.url.path):
+            config = _digital_employee_chat_config()
+            if config is None or not config.enabled:
+                return JSONResponse(status_code=503, content={"detail": "Digital employee chat API is unavailable"})
+            if not _has_valid_digital_employee_chat_credential(request):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid digital employee integration credential"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+            from app.gateway.internal_auth import get_internal_user
+
+            # This API is authenticated by its dedicated Bearer key. It has no
+            # caller-supplied user identity; all requests use a server-owned
+            # integration identity and are separated by conversation_id.
+            user = get_internal_user(owner_user_id="digital-employee-api")
+            request.state.user = user
+            request.state.auth_source = AUTH_SOURCE_INTERNAL
+            request.state.auth = AuthContext(user=user, permissions=_ALL_PERMISSIONS)
+            token = set_current_user(user)
+            try:
+                return await call_next(request)
+            finally:
+                reset_current_user(token)
+
         if _is_oa_policy_flow_path(request.url.path):
             # Authenticate before FastAPI parses the multipart body. The route
             # repeats the check as defense in depth, but this early gate prevents

@@ -176,6 +176,25 @@ tested. See
 [`docs/oa-policy-flow-integration.md`](../../../docs/oa-policy-flow-integration.md)
 for the complete API and rollout contract.
 
+## Digital employee chat integration
+
+The synchronous JSON endpoint uses `DIGITAL_EMPLOYEE_CHAT_*` values from
+`deer-flow-env`. Keep `DIGITAL_EMPLOYEE_CHAT_ENABLED=false` until the Gateway
+image with the route is deployed. Then enable it, set a dedicated random API
+key of at least 32 characters, and allowlist only the published employee
+`name` values that external callers may invoke. Keep the key server-side and
+deliver it only to the external platform's backend; never place it in frontend
+code or a ConfigMap. The endpoint uses a fixed server-side integration owner;
+callers need only the Bearer key and do not need a DeerFlow account or user-ID
+header. Use a unique, high-entropy `conversation_id` for each new conversation.
+
+The Gateway Deployment consumes `deer-flow-env` through `envFrom`, so changing
+the Secret requires a Gateway rollout before the new environment takes effect.
+For production, update the approved Secret Manager / External Secrets source
+and the deployment configuration rather than committing a populated Secret.
+See [`docs/digital-employee-chat-integration.md`](../../../docs/digital-employee-chat-integration.md)
+for the request contract and curl example.
+
 ## Production
 
 Use a real secret-management workflow instead of committed Secret YAML:

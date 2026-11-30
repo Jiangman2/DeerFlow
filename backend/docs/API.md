@@ -242,6 +242,10 @@ via `config.configurable.thread_id` to keep conversation history.
 
 ## Gateway API
 
+The external synchronous digital employee chat contract, server environment
+variables, and curl example are documented in
+[`docs/digital-employee-chat-integration.md`](../../docs/digital-employee-chat-integration.md).
+
 Base URL: `/api`
 
 ### Models
