@@ -113,6 +113,7 @@ class _FakeConnection:
 
     async def execute(self, sql, *args):
         self.calls.append((sql, args))
+        return "INSERT 0 1"
 
     async def close(self):
         self.closed = True
@@ -143,6 +144,7 @@ async def test_ensure_weknora_default_models_seeds_platform_builtins(monkeypatch
 
     assert fake_connection.closed is True
     assert len(fake_connection.calls) == 7
+    assert all("ON CONFLICT (id) DO NOTHING" in sql for sql, _ in fake_connection.calls)
     chat_args = fake_connection.calls[0][1]
     deepseek_args = fake_connection.calls[1][1]
     internal_deepseek_args = fake_connection.calls[2][1]
@@ -181,15 +183,28 @@ async def test_ensure_weknora_default_models_seeds_platform_builtins(monkeypatch
     assert internal_deepseek_args[:6] == (
         "deerflow-cnooc-deepseek-v4-flash",
         10000,
-        "DeepSeek-V4-Flash",
+        "DeepSeek-V4.1-Flash-1017",
         "KnowledgeQA",
         "remote",
         "DeerFlow WeKnora CNOOC DeepSeek chat model",
     )
     assert json.loads(internal_deepseek_args[6]) == {
-        "base_url": "https://aiapi.cnooc.com.cn/DeepSeek-V4-Flash/FEAT-511-001/v1",
+        "base_url": "https://aiapi.cnooc.com.cn/DeepSeek-V4.1-Flash-1017/FNC-01",
         "api_key": "internal-deepseek-secret",
-        "provider": "generic",
+        "provider": "deepseek",
+        "spec": {
+            "api": "openai-completions",
+            "reasoning": True,
+            "thinking_levels": {"none": "", "minimal": "low", "low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max": "high"},
+            "compat": {
+                "max_tokens_field": "max_tokens",
+                "thinking_format": "thinking-type",
+                "thinking_always_send": True,
+                "supports_reasoning_effort": True,
+                "replay_reasoning_content": True,
+                "supports_store": False,
+            },
+        },
     }
     assert internal_deepseek_args[7] is True
     assert embedding_args[0] == "deerflow-dashscope-embedding"
@@ -240,6 +255,30 @@ async def test_ensure_weknora_default_models_seeds_platform_builtins(monkeypatch
         "api_key": "llm-secret",
         "provider": "generic",
     }
+
+
+@pytest.mark.asyncio
+async def test_weknora_seed_after_restart_preserves_existing_routes(monkeypatch, caplog):
+    monkeypatch.setenv("WEKNORA_DB_PASSWORD", "secret")
+    models = [weknora_identity._BuiltinModel("shared", 10000, "new-default", "KnowledgeQA", "remote", "example", {}, True)]
+    monkeypatch.setattr(weknora_identity, "_weknora_default_models", lambda: models)
+
+    class ExistingConnection(_FakeConnection):
+        async def execute(self, sql, *args):
+            assert "ON CONFLICT (id) DO NOTHING" in sql
+            assert args[0] == "shared"
+            return "INSERT 0 0"
+
+    async def connect():
+        return ExistingConnection()
+
+    monkeypatch.setattr(weknora_identity, "_connect_weknora_database", connect)
+    with caplog.at_level("INFO"):
+        await weknora_identity.ensure_weknora_default_models()
+        monkeypatch.setattr(weknora_identity, "_default_models_seeded", False)
+        await weknora_identity.ensure_weknora_default_models()
+
+    assert caplog.text.count("WeKnora built-in model seed completed: inserted=0 preserved=1") == 2
 
 
 def test_weknora_default_models_omit_internal_deepseek_without_key(monkeypatch):
