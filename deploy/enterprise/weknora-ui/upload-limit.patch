@@ -1,0 +1,154 @@
+--- a/src/views/knowledge/KnowledgeBase.vue
++++ b/src/views/knowledge/KnowledgeBase.vue
+@@ -85,11 +85,13 @@
+   type DocumentSortValue,
+ } from './documentSorting';
+ import { useI18n } from 'vue-i18n';
++import { useKnowledgeUploadLimit } from './utils/useKnowledgeUploadLimit';
+ import { useMarqueeSelect } from '@/hooks/useMarqueeSelect';
+ import { useAssistantPageContext } from '@/composables/useAssistantPageContext';
+ import type { ParserEngineInfo } from '@/api/system';
+ const route = useRoute();
+ const { t } = useI18n();
++const batch = useKnowledgeUploadLimit();
+ const kbId = computed(() => (route.params as any).kbId as string || '');
+ const kbInfo = ref<any>(null);
+ const uploadSourceRef = ref<InstanceType<typeof KbUploadSourceDropdown> | null>(null);
+@@ -1857,7 +1859,7 @@
+   } = {},
+ ) => {
+   const targetKbId = kbId.value;
+-  if (!targetKbId || files.length === 0) return;
++  if (!targetKbId || files.length === 0 || batch.reject(files.length)) return;
+   const targetFolder = options.targetFolder || ROOT_FOLDER_PATH;
+   uploadTasksStore.enqueue({
+     kbId: targetKbId,
+@@ -1938,6 +1940,7 @@
+ };
+ 
+ const openUploadConfirmDialog = async (files: File[], urls: string[] = []) => {
++  if (batch.reject(files.length)) return;
+   if (!kbInfo.value) return;
+   if (files.length === 0 && urls.length === 0) return;
+   try {
+--- a/src/views/knowledge/components/KbUploadSourceDropdown.vue
++++ b/src/views/knowledge/components/KbUploadSourceDropdown.vue
+@@ -68,6 +68,7 @@
+ <script setup lang="ts">
+ import { ref, computed, h } from 'vue'
+ import { useI18n } from 'vue-i18n'
++import { useKnowledgeUploadLimit } from '../utils/useKnowledgeUploadLimit'
+ import { MessagePlugin } from 'tdesign-vue-next'
+ import { AddIcon, FileAddIcon, UploadIcon, FolderAddIcon, LinkIcon, EditIcon } from 'tdesign-icons-vue-next'
+ import { filterUploadFiles } from '../utils/uploadSources'
+@@ -100,6 +101,7 @@
+ }>()
+ 
+ const { t } = useI18n()
++const batch = useKnowledgeUploadLimit()
+ 
+ const fileInputRef = ref<HTMLInputElement | null>(null)
+ const folderInputRef = ref<HTMLInputElement | null>(null)
+@@ -119,12 +121,12 @@
+ const dropdownOptions = computed(() => {
+   const options = [
+     {
+-      content: t('upload.uploadDocument'),
++      content: t('upload.uploadDocument') + batch.menuHint.value,
+       value: 'upload',
+       prefixIcon: () => h(FileAddIcon, sourceIconProps),
+     },
+     {
+-      content: t('upload.uploadFolder'),
++      content: t('upload.uploadFolder') + batch.menuHint.value,
+       value: 'uploadFolder',
+       prefixIcon: () => h(FolderAddIcon, sourceIconProps),
+     },
+@@ -185,6 +187,10 @@
+   const input = event.target as HTMLInputElement
+   const files = input.files
+   if (!files || files.length === 0) return
++  if (batch.reject(files.length)) {
++    input.value = ''
++    return
++  }
+ 
+   const result = filterUploadFiles(files, {
+     supportedFileTypes: props.supportedFileTypes,
+--- a/src/views/knowledge/components/UploadConfirmDialog.vue
++++ b/src/views/knowledge/components/UploadConfirmDialog.vue
+@@ -667,6 +667,7 @@
+ <script setup lang="ts">
+ import { ref, computed, watch, nextTick } from 'vue'
+ import { useI18n } from 'vue-i18n'
++import { useKnowledgeUploadLimit } from '../utils/useKnowledgeUploadLimit'
+ import { MessagePlugin } from 'tdesign-vue-next'
+ import ModelSelector from '@/components/ModelSelector.vue'
+ import KBParserSettings from '../settings/KBParserSettings.vue'
+@@ -796,6 +797,7 @@
+ }>()
+ 
+ const { t, te } = useI18n()
++const batch = useKnowledgeUploadLimit()
+ 
+ // The attribute panel and the OCR conditions are rendered from the registry in
+ // the operator's language: the registry supplies the wording, the i18n overlay
+@@ -1192,6 +1194,7 @@
+ }
+ 
+ const canConfirm = computed(() => {
++  if (props.mode === 'file' && batch.exceeds(localFiles.value.length)) return false
+   if (props.mode === 'file' && batchItemCount.value === 0) return false
+   if (props.mode === 'manual' && !props.manualPreview?.content?.trim()) return false
+   if (hasImages.value) {
+@@ -1557,6 +1560,7 @@
+   }
+ 
+   if (toAdd.length > 0) {
++    if (batch.reject(localFiles.value.length + toAdd.length)) return
+     localFiles.value = [...localFiles.value, ...toAdd]
+     MessagePlugin.success(t('uploadConfirm.filesAdded', { count: toAdd.length }))
+   } else if (duplicateCount > 0) {
+@@ -1644,6 +1648,7 @@
+ const imagePipelineInvalid = ref(false)
+ 
+ const handleConfirm = () => {
++  if (props.mode === 'file' && batch.reject(localFiles.value.length)) return
+   if (props.mode === 'file' && batchItemCount.value === 0) {
+     MessagePlugin.warning(t('uploadConfirm.noItems'))
+     return
+--- /dev/null
++++ b/src/views/knowledge/utils/useKnowledgeUploadLimit.ts
+@@ -0,0 +1,32 @@
++import { computed } from 'vue'
++import { useI18n } from 'vue-i18n'
++import { MessagePlugin } from 'tdesign-vue-next'
++import { useAuthStore } from '@/stores/auth'
++
++const fileLimit = 10
++
++export function useKnowledgeUploadLimit() {
++  const auth = useAuthStore()
++  const { locale } = useI18n()
++  const chinese = computed(() => locale.value.toLowerCase().startsWith('zh'))
++  const menuHint = computed(() => {
++    if (auth.isSystemAdmin === true) return ''
++    return chinese.value
++      ? `（每批最多 ${fileLimit} 个，含子文件夹）`
++      : ` (max ${fileLimit} files including subfolders)`
++  })
++
++  function exceeds(count: number) {
++    return count > fileLimit && auth.isSystemAdmin !== true
++  }
++
++  function reject(count: number) {
++    if (!exceeds(count)) return false
++    MessagePlugin.warning(chinese.value
++      ? `每批最多上传 ${fileLimit} 个文件，当前共 ${count} 个。文件夹及子文件夹中的文件合并计数，请减少文件后重试。`
++      : `Upload at most ${fileLimit} files per batch (${count} selected, including subfolders). Please select fewer files.`)
++    return true
++  }
++
++  return { exceeds, reject, menuHint }
++}

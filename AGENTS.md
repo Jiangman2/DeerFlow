@@ -610,6 +610,12 @@ tool results.
 In the `k8s/local-pvc` stack, Nginx also serves WeKnora at
 `/platform/knowledge-bases`. Keep that proxy on the `weknora-frontend` Kubernetes
 service DNS name; never pin a ClusterIP, because recreating the cluster changes it.
+Build the enterprise WeKnora v0.9 frontend with
+`deploy/enterprise/weknora-ui/build.py`. On UI upgrades, run its browser
+acceptance check on the final static assets. Ordinary users, including workspace
+owners, may upload 10 files per batch across file selection, nested folders,
+drag-and-drop and additions to the confirmation dialog. System administrators
+are exempt from the batch count.
 The DeerFlow knowledge page embeds that same-origin native workspace. Its SSO
 response assigns either the full `system_admin` presentation or the simplified
 `personal_workspace_owner` presentation (Knowledge Q&A, Knowledge Bases, Shared
