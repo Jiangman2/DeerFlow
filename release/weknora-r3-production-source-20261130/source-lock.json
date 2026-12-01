@@ -1,0 +1,92 @@
+{
+  "excel": {
+    "changes": {
+      "internal/agent/tools/data_analysis.go": {
+        "candidate": "e96b67158dcb0a76e60d870e9f28363e485b57cb7c2a26498ac85da3feb922d9",
+        "parent": "820671419859add68fba314c3e0c2141ef319b327c69dec35d207194dfa10656"
+      },
+      "internal/agent/tools/data_analysis_duckdb_test.go": {
+        "candidate": "efbc62216bf3f4ab914541ad2c270388eace5413a792b6aaf7ab7d8fa50f56a2",
+        "parent": "ad531ae72642a646a28b210e74aa42a4ba4619d855201b18ac175c01610067bf"
+      },
+      "internal/agent/tools/data_analysis_recovery_test.go": {
+        "candidate": "9c3ba7c9cdfe6d4dcfdc6e3cfba64bc11d83eef07958ad670393f1a06402d94d",
+        "parent": "9497a5021b2cfb5b628408817fd4df10d147e1cd49178417e8b3c2e11f10671b"
+      },
+      "internal/agent/tools/excel_reader.go": {
+        "candidate": "9fed70a25695dc07ae5699e285dc85f457ec7031eb57a84441514f54f50cbf36",
+        "parent": null
+      },
+      "internal/agent/tools/excel_reader_test.go": {
+        "candidate": "c63bc045382dbe68595793c5f0885d2159dec5f046f37b9564dd1845f3c606e5",
+        "parent": null
+      },
+      "internal/agent/tools/testdata/excel-repair/fifteen.xlsx": {
+        "candidate": "4f824cfbff4f155d885c2030ae4d89c6209a9674f11b07a52678fc632b36114c",
+        "parent": null
+      },
+      "internal/agent/tools/testdata/excel-repair/legacy.xls": {
+        "candidate": "9b665c79d6d52fa38c77a3d1958cf6252de8476cda182da5dfac85d0bcdc8d8d",
+        "parent": null
+      },
+      "internal/application/service/extract_excel_offline_test.go": {
+        "candidate": "806edce895fb17da4efff8dedb0f819f363db07e236618050adafa7f268647eb",
+        "parent": null
+      }
+    },
+    "pre_excel_source_sha256": "80b956e33b206f670d1cd07d91ed737e04e4d46e39acc54195818d4353685db0",
+    "runtime": {
+      "runtime/run.py": "f55e7f9cf5f8ae6c10be84233486ea29336b3fe3398b9dba15a3654639f4a6c9",
+      "runtime/table_reader.py": "285927fecf8765addc9db8656f79da77b8da670f145c07a8618f3d87478c8c15",
+      "runtime/wheelhouse/et_xmlfile-2.0.0-py3-none-any.whl": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa",
+      "runtime/wheelhouse/openpyxl-3.1.5-py2.py3-none-any.whl": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2",
+      "runtime/wheelhouse/xlrd-2.0.2-py2.py3-none-any.whl": "ea762c3d29f4cca48d82df517b6d89fbce4db3107f9d78713e48cd321d5c9aa9"
+    },
+    "source_path_count": 4129,
+    "source_sha256": "79c464647abc28447af886eb4e5a5d6b2bbab14d63ff851bdb90b94ffc38344c"
+  },
+  "excel_v41": {
+    "archive_sha256": "04c8edacfe9caade901c56ff43e3dc7acee3406af696ed1832fc6997272b18ec",
+    "image_config": "sha256:c4dd8c486dd839a1a066d3b68817131d79ecd4f2bb48350029a49294c13948ea",
+    "manifest": "sha256:91e78ae2d6d11bc72bdcfc6e56ea4727971fd06991cd28c2b558436b5af90d95",
+    "replacements": [
+      "internal/models/providers/deepseek.go",
+      "internal/models/providers/deepseek_cnooc_v41_test.go"
+    ],
+    "source_sha256": "aee008f0e006d9dbcbf31f4d540214fadd8bb4037bdf86ac00e73e1adf0e80d7"
+  },
+  "go_build": {
+    "architecture": "linux/arm64",
+    "base_commit_ldflag": "f17ee8a8da901bd658a4cb25f40b5fd41adbfdd7",
+    "build_time_ldflag": "2026-11-28",
+    "go_version": "go1.26.8",
+    "toolchain_config_digest": "sha256:743c038ed493e206e94e1fc8253b358deff72cc4f0f4f5814df827f689f6668d",
+    "version_ldflag": "0.9.0-enterprise-stalled-recovery-20261128-r3"
+  },
+  "r3": {
+    "archive_sha256": "0f48a4f86706f0fed664e5db9b9105973dd06c3f65231de51a305edfada901e8",
+    "image_config": "sha256:10c8bc7f4cf057e8b8a4539fa4573ef1db4bc33bcb6ffac844b38151d9f96495",
+    "manifest": "sha256:665b9e7bcc43de36bddfac5393daa8413781140ae216bf0243b56a43c1e66396",
+    "overlay_manifest_sha256": "fe58a9d3b7ed14d7510208f221ad35c90fbca9ca6a5d21c6cb5bcc6d5a41b931",
+    "replacements": {
+      "internal/application/repository/stalled_upload_repository.go": "55c5a10577a5436f396d6f3d3a92b45208d2b6f9b4743302984acf68560875fe",
+      "internal/application/repository/stalled_upload_repository_test.go": "7b2d821ce8993c1d3f80941bceb7b7870a214b5cc9e5aa0888b4686d9f41be99",
+      "internal/application/service/knowledge_process.go": "47a04113334008f4ac650e9421adbca9345811ff1f6c08cce797bc479394104e",
+      "internal/application/service/knowledge_process_chunk_pool_retry_test.go": "ff9ec222650fe57f3485649c4d9bad621b653b2d18d350c82fea09c0ff965646",
+      "internal/application/service/knowledge_span_tracker.go": "f70d7f79ec9c9a42a078c86ca07df03f40a7b9514269ee1cb489f2d284970af9",
+      "internal/application/service/stalled_upload_service.go": "7547f07d2c6e5c9f854f0354293713ff75b70928b72eb4cbb87d0f4772b98bd0",
+      "internal/database/workloadpool/pool_wait_retry.go": "2f9e3a461f88c6f01bc06aad2f6d63fb9b8e7c68820c90bc86574525948aa038",
+      "internal/handler/stalled_upload_handler.go": "1384e8667f2dedee556227d19ead3d7b4c761799b52c860bc6772cd66324bdbc",
+      "internal/models/providers/deepseek.go": "f0358eec92a285206391740beb7f38005a57e2943b7f2a5db4df75ac310c9667",
+      "internal/models/providers/deepseek_cnooc_v41_test.go": "47643055c22878011fb11f7a8e1e15b420e316b3b1c5f73f2592fe809104521d",
+      "internal/router/pool_wait_delay.go": "59c825fe833bfada7234c3d941ca5f0460d48f93a7f08be73af8492e9a2d6450",
+      "internal/router/pool_wait_delay_test.go": "e951244264dc6f59a110157a2dfa07c0f4196aca9faa7a3fb5fecdf86a8745d5",
+      "internal/router/pool_wait_trace.go": "c74d5159c73fa848bd7e03e85a8dfe4c96ea0df14887a5585227225f858116ec",
+      "internal/router/pool_wait_trace_test.go": "52dfe39a63356156480402824512caaa2fac774520b39ed33a848174290a83c2",
+      "internal/router/routes_knowledge.go": "71c28c43f88538f4433e1d1ca5116f982e582bd42444ed38d9ab353d860c1d8e",
+      "internal/router/task.go": "8815a2adc6fd9239229df2a9a6b7fd5b4fd85522908c396e730a0c5edca80a29"
+    },
+    "source_sha256": "9201a21a0220942afe3a3775fa04abbd29dd30823a9df70b483407febd180bba"
+  },
+  "schema": "weknora-r3-production-source.v1"
+}
