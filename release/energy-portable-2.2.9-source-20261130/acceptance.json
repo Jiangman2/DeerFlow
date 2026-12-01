@@ -1,0 +1,18 @@
+{
+  "business_acceptance_pending": true,
+  "date": "2026-11-27",
+  "installed_tree_sha256": "fdaf9030079c321ceab03c8cdfb91278d76d13908aa8d6385800f19ca920fb5f",
+  "offline_qualifier": {
+    "candidate_tree_sha256": "fdaf9030079c321ceab03c8cdfb91278d76d13908aa8d6385800f19ca920fb5f",
+    "compose": "SINGLE_LINKED_TEXT_AND_MISSING_CONTEXT_QUALIFIED",
+    "freight_checks": "FREIGHT_FALLBACK_RENDER_QUALIFIED",
+    "r1_failure_reproduced": true,
+    "real_browser_used": false,
+    "status": "LOCAL_R2_COMPOSE_AND_FREIGHT_PASSED"
+  },
+  "provider_requests": 0,
+  "published_mount_qualified": true,
+  "qualification_checks": 74,
+  "source": "projection of the production installation receipt",
+  "status": "ENERGY_229_INSTALLED_RUNTIME_ACCEPTED"
+}
