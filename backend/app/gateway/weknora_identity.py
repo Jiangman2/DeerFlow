@@ -35,8 +35,8 @@ _DEFAULT_BUILTIN_TENANT_ID = 10000
 _DEFAULT_CHAT_MODEL_ID = "deerflow-qwen-plus"
 _DEFAULT_DEEPSEEK_MODEL_ID = "deerflow-deepseek-v4-pro"
 _DEFAULT_CNOOC_DEEPSEEK_MODEL_ID = "deerflow-cnooc-deepseek-v4-flash"
-_DEFAULT_CNOOC_DEEPSEEK_MODEL_NAME = "DeepSeek-V4-Flash"
-_DEFAULT_CNOOC_DEEPSEEK_BASE_URL = "https://aiapi.cnooc.com.cn/DeepSeek-V4-Flash/FEAT-511-001/v1"
+_DEFAULT_CNOOC_DEEPSEEK_MODEL_NAME = "DeepSeek-V4.1-Flash-1017"
+_DEFAULT_CNOOC_DEEPSEEK_BASE_URL = "https://aiapi.cnooc.com.cn/DeepSeek-V4.1-Flash-1017/FNC-01"
 _DEFAULT_EMBEDDING_MODEL_ID = "deerflow-dashscope-embedding"
 _DEFAULT_DASHSCOPE_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 _DEFAULT_EMBEDDING_BASE_URL = "http://gateway:8001/api/weknora/bailian/v1"
@@ -341,19 +341,34 @@ def _weknora_default_models() -> list[_BuiltinModel]:
             ]
         )
     if cnooc_deepseek_api_key:
+        name = _model_env("CNOOC_DEEPSEEK_MODEL_NAME", _DEFAULT_CNOOC_DEEPSEEK_MODEL_NAME)
+        base_url = _model_env("CNOOC_DEEPSEEK_BASE_URL", _DEFAULT_CNOOC_DEEPSEEK_BASE_URL)
+        is_cnooc_v41 = (name, base_url) == (_DEFAULT_CNOOC_DEEPSEEK_MODEL_NAME, _DEFAULT_CNOOC_DEEPSEEK_BASE_URL)
+        provider = _model_env("CNOOC_DEEPSEEK_PROVIDER", "deepseek" if is_cnooc_v41 else "generic")
+        parameters: dict = {"base_url": base_url, "api_key": cnooc_deepseek_api_key, "provider": provider}
+        if is_cnooc_v41 and provider == "deepseek":
+            parameters["spec"] = {
+                "api": "openai-completions",
+                "reasoning": True,
+                "thinking_levels": {"none": "", "minimal": "low", "low": "low", "medium": "medium", "high": "high", "xhigh": "high", "max": "high"},
+                "compat": {
+                    "max_tokens_field": "max_tokens",
+                    "thinking_format": "thinking-type",
+                    "thinking_always_send": True,
+                    "supports_reasoning_effort": True,
+                    "replay_reasoning_content": True,
+                    "supports_store": False,
+                },
+            }
         models.append(
             _BuiltinModel(
                 id=os.getenv("WEKNORA_CNOOC_DEEPSEEK_MODEL_ID", _DEFAULT_CNOOC_DEEPSEEK_MODEL_ID),
                 tenant_id=tenant_id,
-                name=_model_env("CNOOC_DEEPSEEK_MODEL_NAME", _DEFAULT_CNOOC_DEEPSEEK_MODEL_NAME),
+                name=name,
                 type="KnowledgeQA",
                 source="remote",
                 description="DeerFlow WeKnora CNOOC DeepSeek chat model",
-                parameters={
-                    "base_url": _model_env("CNOOC_DEEPSEEK_BASE_URL", _DEFAULT_CNOOC_DEEPSEEK_BASE_URL),
-                    "api_key": cnooc_deepseek_api_key,
-                    "provider": _model_env("CNOOC_DEEPSEEK_PROVIDER", "generic"),
-                },
+                parameters=parameters,
                 is_default=internal_only or prefer_cnooc_deepseek,
             )
         )
@@ -538,8 +553,8 @@ async def ensure_weknora_default_models() -> None:
 
     WeKnora treats rows with ``is_builtin=true`` as platform models visible to
     every tenant. The SSO bridge calls this best-effort seed path so a restored
-    or migrated WeKnora database does not strand new tenants without the default
-    chat and embedding models.
+    or migrated WeKnora database has the default chat and embedding models.
+    Conflicts leave existing routes, credentials and lifecycle state intact.
     """
 
     global _default_models_seeded
@@ -563,9 +578,10 @@ async def ensure_weknora_default_models() -> None:
             return
 
         try:
+            inserted = 0
             async with connection.transaction():
                 for model in models:
-                    await connection.execute(
+                    status = await connection.execute(
                         """
                         INSERT INTO models (
                             id, tenant_id, name, display_name, type, source,
@@ -576,19 +592,7 @@ async def ensure_weknora_default_models() -> None:
                             $1, $2, $3, '', $4, $5, $6, $7::jsonb,
                             $8, 'active', true, $9, CURRENT_TIMESTAMP, NULL
                         )
-                        ON CONFLICT (id) DO UPDATE SET
-                            tenant_id = EXCLUDED.tenant_id,
-                            name = EXCLUDED.name,
-                            type = EXCLUDED.type,
-                            source = EXCLUDED.source,
-                            description = EXCLUDED.description,
-                            parameters = EXCLUDED.parameters,
-                            is_default = EXCLUDED.is_default,
-                            status = 'active',
-                            is_builtin = true,
-                            managed_by = EXCLUDED.managed_by,
-                            updated_at = CURRENT_TIMESTAMP,
-                            deleted_at = NULL
+                        ON CONFLICT (id) DO NOTHING
                         """,
                         model.id,
                         model.tenant_id,
@@ -600,8 +604,9 @@ async def ensure_weknora_default_models() -> None:
                         model.is_default,
                         os.getenv("WEKNORA_DEFAULT_MODELS_MANAGED_BY", _DEFAULT_MODELS_MANAGED_BY),
                     )
+                    inserted += status == "INSERT 0 1"
             _default_models_seeded = True
-            logger.info("Ensured WeKnora built-in default models are present.")
+            logger.info("WeKnora built-in model seed completed: inserted=%d preserved=%d", inserted, len(models) - inserted)
         except Exception:
             logger.warning("Failed to seed WeKnora built-in default models.", exc_info=True)
         finally:

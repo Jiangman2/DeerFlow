@@ -7,15 +7,33 @@
 builtin_models:
   - id: deerflow-cnooc-deepseek-v4-flash
     tenant_id: 10000
-    name: DeepSeek-V4-Flash
+    name: DeepSeek-V4.1-Flash-1017
     type: KnowledgeQA
     source: remote
     description: CNOOC internal DeepSeek chat model
     is_default: true
     parameters:
-      base_url: https://aiapi.cnooc.com.cn/DeepSeek-V4-Flash/FEAT-511-001/v1
+      base_url: https://aiapi.cnooc.com.cn/DeepSeek-V4.1-Flash-1017/FNC-01
       api_key: ${DeepSeek_V4_API_KEY}
-      provider: generic
+      provider: deepseek
+      spec:
+        api: openai-completions
+        reasoning: true
+        thinking_levels:
+          none: ""
+          minimal: low
+          low: low
+          medium: medium
+          high: high
+          xhigh: high
+          max: high
+        compat:
+          max_tokens_field: max_tokens
+          thinking_format: thinking-type
+          thinking_always_send: true
+          supports_reasoning_effort: true
+          replay_reasoning_content: true
+          supports_store: false
 
   - id: deerflow-cnooc-qwen3-embedding-8b
     tenant_id: 10000

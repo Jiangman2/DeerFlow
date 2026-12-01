@@ -62,6 +62,12 @@ WORK_AUTHORITY_SANITIZER_DELTA = 'deploy/enterprise/work-authority-sanitizer-sou
 WORK_AUTHORITY_SANITIZER_BASE_COMMIT = 'a651e31ee39cb88d123989b083d0f490bd96162f'
 WORK_AUTHORITY_SANITIZER_PATH = 'backend/packages/harness/deerflow/agents/middlewares/input_sanitization_middleware.py'
 WORK_AUTHORITY_SANITIZER_SHA256 = '6db8263377b00c07151cb8f8da84b220fdc034aa0e828c0438c3de3daf8b58e3'
+WEKNORA_SSO_V41_SOURCE_SUCCESSOR = (
+    'gateway',
+    'backend/app/gateway/weknora_identity.py',
+    'f774c22763e0b2acbf3ef7ce267f9d51300ff3962f6d2daaf5955ea088347b45',
+    '320d95c40c54a379249564d06fbf91ae001cb10e1de78ba7271066dec163d8c8',
+)
 
 
 def candidate_overrides(lock, manifest, lock_digest):
@@ -512,6 +518,7 @@ def verify(ref=None, lock_path=LOCK):
     normalizations = lock.get('format_normalizations', {})
     assert set(lock.get('qualification_test_overrides', {})) <= set(lock['source_sets']['frontend']), 'UNKNOWN_QUALIFICATION_TEST'
     results = []
+    weknora_sso_v41_source_verified = False
     for component, expected in lock['source_sets'].items():
         component_overrides = {**(overrides if component == 'gateway' else {}), **incident.get(component, {}), **released.get(component, {}), **nov02.get(component, {}), **(routing if component == 'gateway' else {}), **(task_agent if component == 'gateway' else {}), **(task_agent_fix if component == 'gateway' else {}), **(model_fix if component == 'gateway' else {}), **(aligned if component == 'gateway' else {}), **(sanitizer if component == 'gateway' else {})}
         expected = {**expected, **component_overrides}
@@ -568,8 +575,11 @@ def verify(ref=None, lock_path=LOCK):
                 except UnicodeDecodeError:
                     raise AssertionError((component, name, 'BINARY_HASH_MISMATCH')) from None
                 raw = raw.replace(b'\r\n', b'\n')
-                if hashlib.sha256(raw).hexdigest() != digest:
-                    raise AssertionError((component, name, 'SOURCE_HASH_MISMATCH'))
+                source_digest = hashlib.sha256(raw).hexdigest()
+                if source_digest != digest:
+                    if (component, name, digest, source_digest) != WEKNORA_SSO_V41_SOURCE_SUCCESSOR:
+                        raise AssertionError((component, name, 'SOURCE_HASH_MISMATCH'))
+                    weknora_sso_v41_source_verified = True
             if name.endswith('.py'):
                 ast.parse(raw, filename=name)
         results.append({'component': component, 'files': len(expected), 'hashes': 'PASS',
@@ -582,6 +592,7 @@ def verify(ref=None, lock_path=LOCK):
             'terminal_stream_candidate': {'status': 'NOT_DEPLOYED', 'frontend_runtime_paths': [terminal_stream.CLIENT, terminal_stream.HELPER]} if terminal_stream_candidate else None,
             'enterprise_source_followup': _nov02.followup.summary(followup),
             'work_integration_followup': work_followup_manifest,
+            'weknora_sso_v41_source_verified': weknora_sso_v41_source_verified,
             'procurement_source': procurement_result,
             'sidechat_frontend_source': _nov02.followup.sidechat.summary(sidechat_manifest),
             'new_chat_model_source': _nov02.followup.new_chat.summary(new_chat_manifest),

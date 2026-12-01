@@ -36,6 +36,19 @@ For Docker Desktop local Kubernetes where WeKnora still runs on the host, use
 `http://host.docker.internal:8080`. For production, run WeKnora as a stable
 Service plus Ingress/LoadBalancer instead of relying on a local Compose process.
 
+## Platform model initialization
+
+Gateway SSO inserts missing built-in WeKnora models. Existing model IDs retain
+their current settings, credentials, and lifecycle state when a Gateway process
+starts and handles its first login. Manage existing models from the WeKnora
+system administration panel.
+
+The CNOOC bootstrap profile uses `DeepSeek-V4.1-Flash-1017` through `FNC-01`.
+It uses the existing shared model ID so knowledge-base, Wiki, and agent bindings
+continue to resolve after a model switch.
+The enterprise Kubernetes model catalog uses the same request name and route
+for new deployments.
+
 ## Tools
 
 Enable the tools in `config.yaml`:
