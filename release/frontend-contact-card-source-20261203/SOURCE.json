@@ -1,0 +1,23 @@
+{
+  "base_commit": "bb47d95b0a530752603f36bcbe6eaf8fa1f1fcf3",
+  "changes": {
+    "frontend/src/components/workspace/haineng-home-contact.css": {
+      "base_sha256": null,
+      "current_sha256": "bfe455696272b8c114bb9266b676505135bc73eb7b65fae432a22719ab7c87da"
+    },
+    "frontend/src/components/workspace/haineng-home-footer.tsx": {
+      "base_sha256": "13ed8b50405b5c4e61c112d2c12e960db0bdf06ac03f08e05547c6f9a56dbc2c",
+      "current_sha256": "b32a613aa3a673d1c79a5b8fb81f7ebeb3c8a37abdb528aec89998067ca994bf"
+    },
+    "frontend/tests/e2e/haineng-portal-integration.spec.ts": {
+      "base_sha256": "31517f6cfcf6c373d87241b6e2bbe23579c83b1e6b559c4535391fa50bf82b9d",
+      "current_sha256": "5e6798ed5c32d55fdc1607934db0d5ae54060916139b5be5d577cd0a653691b7"
+    },
+    "frontend/tests/unit/components/workspace/haineng-home-footer.dom.test.tsx": {
+      "base_sha256": "58b1b19366dabd29f0a59228020263eaca9d1ae72ed04f9378d541fad831ebfc",
+      "current_sha256": "51b32aa29e841e49a06f7ff08e41238738f609863182ca6194f20b1aa01b75ee"
+    }
+  },
+  "production_acceptance_claimed": false,
+  "schema": "frontend-contact-card-source.v1"
+}
