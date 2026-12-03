@@ -294,13 +294,24 @@ def _get_inputs(tool_name: str) -> dict[str, str]:
     }
 
 
-def _headers(api_key: str) -> dict[str, str]:
+def _headers(api_key: str, platform_token: str | None = None) -> dict[str, str]:
     authorization = api_key if api_key.lower().startswith("bearer ") else f"Bearer {api_key}"
-    return {
+    headers = {
         "Authorization": authorization,
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
     }
+    if platform_token:
+        headers["Cookie"] = _platform_token_cookie_header(platform_token)
+    return headers
+
+
+def _platform_token_cookie_header(token: str) -> str:
+    """Build the same-origin platform Cookie header without accepting injection."""
+    normalized = token.strip()
+    if not normalized or any(char in normalized for char in (";", "\r", "\n")):
+        raise ValueError("invalid_datalake_platform_token")
+    return f"cnooc.platform_token={normalized}"
 
 
 def _iter_sse_events(response: httpx.Response) -> Iterable[dict[str, Any]]:
@@ -356,7 +367,13 @@ def _workflow_text(event: dict[str, Any]) -> tuple[str, str]:
     return str(text or ""), str(data.get("node_type") or "")
 
 
-def _stream_invoke(tool_name: str, payload: dict[str, Any], *, on_progress=None) -> dict[str, Any]:
+def _stream_invoke(
+    tool_name: str,
+    payload: dict[str, Any],
+    *,
+    platform_token: str | None = None,
+    on_progress=None,
+) -> dict[str, Any]:
     api_key = _api_key(tool_name)
     if not api_key:
         raise ValueError("missing_api_key")
@@ -378,7 +395,7 @@ def _stream_invoke(tool_name: str, payload: dict[str, Any], *, on_progress=None)
         with client.stream(
             "POST",
             endpoint,
-            headers=_headers(api_key),
+            headers=_headers(api_key, platform_token if tool_name == "datalake_data_qa" else None),
             json=payload,
         ) as response:
             if response.is_error and tool_name != "datalake_data_qa":
@@ -575,14 +592,22 @@ def _normalize_retrieve_chunks(value: Any) -> list[dict[str, Any]]:
     return chunks
 
 
-def _retrieve_invoke(tool_name: str, query: str) -> dict[str, Any]:
+def _retrieve_invoke(tool_name: str, query: str, *, platform_token: str) -> dict[str, Any]:
     endpoint = _get_string(tool_name, "retrieve_api_url", "DATALAKE_RETRIEVE_API_URL", _DEFAULT_RETRIEVE_API_URL)
     assert endpoint is not None
     with httpx.Client(
         timeout=_retrieve_timeout(tool_name),
         trust_env=_get_bool(tool_name, "trust_env", "DATALAKE_RETRIEVE_TRUST_ENV", False),
     ) as client:
-        response = client.post(endpoint, headers={"Content-Type": "application/json", "Accept": "application/json"}, json=_retrieve_payload(tool_name, query))
+        response = client.post(
+            endpoint,
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "Cookie": _platform_token_cookie_header(platform_token),
+            },
+            json=_retrieve_payload(tool_name, query),
+        )
         response.raise_for_status()
         result = response.json()
     if not isinstance(result, dict):
@@ -620,6 +645,9 @@ def _invoke_retrieve_tool(query: str, runtime: object | None) -> str:
     runtime_context = getattr(runtime, "context", None)
     if not isinstance(runtime_context, Mapping) or runtime_context.get("datalake_enabled") is not True:
         return json.dumps({"error": ACCESS_HINT, "code": "datalake_disabled", "retryable": False})
+    platform_token = runtime_context.get("datalake_platform_token")
+    if not isinstance(platform_token, str) or not platform_token.strip():
+        return json.dumps({"error": "DataLake authorization is unavailable for this run", "code": "datalake_auth_missing", "retryable": False})
     if not query.strip():
         return json.dumps({"error": "query is required", "code": "invalid_query"})
 
@@ -628,13 +656,15 @@ def _invoke_retrieve_tool(query: str, runtime: object | None) -> str:
         logger.warning("DataLake Retrieve configuration is incomplete: %s", config_error)
         return json.dumps({"error": "DataLake Retrieve is not configured", "code": config_error, "retryable": False})
     try:
-        return _safe_retrieve_json(_retrieve_invoke("datalake_smart_qa", query))
+        return _safe_retrieve_json(_retrieve_invoke("datalake_smart_qa", query, platform_token=platform_token))
     except httpx.HTTPStatusError as exc:
         status_code = exc.response.status_code
         logger.error("DataLake Retrieve was rejected with HTTP %s", status_code)
         return json.dumps({"error": "DataLake Retrieve request was rejected", "code": f"http_{status_code}", "retryable": status_code >= 500 or status_code == 429})
     except (httpx.HTTPError, ValueError) as exc:
-        logger.exception("DataLake Retrieve request failed")
+        # Do not log request objects or headers: the request carries the
+        # bearer-equivalent platform token in its Cookie header.
+        logger.error("DataLake Retrieve request failed (%s)", type(exc).__name__)
         return json.dumps({"error": "DataLake Retrieve request failed", "code": type(exc).__name__, "retryable": True})
 
 
@@ -650,6 +680,9 @@ def _invoke_tool(tool_name: str, query: str, runtime: object | None) -> str:
                 "retryable": False,
             }
         )
+    platform_token = runtime_context.get("datalake_platform_token") if isinstance(runtime_context, Mapping) else None
+    if tool_name in _DATALAKE_CONTEXT_GATED_APPFORGE_TOOLS and (not isinstance(platform_token, str) or not platform_token.strip()):
+        return json.dumps({"error": "DataLake authorization is unavailable for this run", "code": "datalake_auth_missing", "retryable": False})
     if not query.strip():
         return json.dumps({"error": "query is required", "code": "invalid_query"})
     if not _api_key(tool_name):
@@ -673,11 +706,11 @@ def _invoke_tool(tool_name: str, query: str, runtime: object | None) -> str:
     try:
         if progress:
             progress.emit("waiting")
-            result = _stream_invoke(tool_name, payload, on_progress=progress.emit)
+            result = _stream_invoke(tool_name, payload, platform_token=platform_token, on_progress=progress.emit)
             output = _safe_json(result)
             progress.emit({"interrupted": "clarification", "empty": "empty"}.get(result.get("status"), "completed"))
             return output
-        return _safe_json(_stream_invoke(tool_name, payload))
+        return _safe_json(_stream_invoke(tool_name, payload, platform_token=platform_token))
     except asyncio.CancelledError:
         if progress:
             progress.emit("cancelled")

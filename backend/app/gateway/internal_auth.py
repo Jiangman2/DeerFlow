@@ -78,6 +78,13 @@ def get_trusted_internal_owner_user_id(request: Any) -> str | None:
     if getattr(user, "system_role", None) != INTERNAL_SYSTEM_ROLE:
         return None
 
+    state = getattr(request, "state", None)
+    if getattr(state, "digital_employee_datalake_verified", False) is True:
+        verified_user = getattr(state, "digital_employee_datalake_user", None)
+        verified_user_id = getattr(verified_user, "id", None)
+        if verified_user_id is not None:
+            return str(verified_user_id)
+
     owner_user_id = request.headers.get(INTERNAL_OWNER_USER_ID_HEADER_NAME)
     if not owner_user_id:
         return None

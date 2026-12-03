@@ -930,11 +930,44 @@ def test_data_lake_run_requires_opt_in_and_current_user_session(context, session
 
     assert config["context"]["datalake_enabled"] is expected
     assert "datalake_enabled" not in config["configurable"]
-    assert token not in json.dumps(config)
+    assert token not in json.dumps(config["configurable"])
+    if expected:
+        assert config["context"]["datalake_platform_token"] == token
+    else:
+        assert "datalake_platform_token" not in config["context"]
     assert "DATALAKE_ACCESS run_id=auth-test-run" in caplog.text
     assert f"effective_enabled={expected}" in caplog.text
     assert "authorization_reason=" in caplog.text
     assert token not in caplog.text
+
+
+def test_verified_digital_employee_service_account_gets_request_scoped_data_lake_context():
+    from types import SimpleNamespace
+
+    from starlette.requests import Request
+
+    from app.gateway.auth.cnooc import hash_cnooc_platform_token
+    from app.gateway.services import build_run_config, inject_data_lake_access_context, merge_run_context_overrides
+
+    token = "service-account-platform-token"
+    user = SimpleNamespace(
+        id="service-user",
+        cnooc_platform_token_hash=hash_cnooc_platform_token(token),
+    )
+    request = Request({"type": "http", "headers": []})
+    request.state.user = SimpleNamespace(id="integration", system_role="internal")
+    request.state.auth_source = AUTH_SOURCE_INTERNAL
+    request.state.digital_employee_datalake_verified = True
+    request.state.digital_employee_datalake_user = user
+    request.state.digital_employee_datalake_token = token
+
+    config = build_run_config("thread-1", None, None)
+    merge_run_context_overrides(config, {"datalake_enabled": True}, internal=True)
+    inject_data_lake_access_context(config, request, run_id="service-account-run")
+
+    assert config["context"]["datalake_enabled"] is True
+    assert config["context"]["datalake_platform_token"] == token
+    assert "datalake_platform_token" not in config["configurable"]
 
 
 def test_merge_run_context_overrides_rejects_invalid_data_lake_context():

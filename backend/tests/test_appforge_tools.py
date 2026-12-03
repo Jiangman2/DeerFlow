@@ -76,7 +76,12 @@ def _app_config(**extras_by_tool: dict):
 
 def _runtime(*, user_id: str = "user-1", thread_id: str = "thread-1"):
     return SimpleNamespace(
-        context={"user_id": user_id, "thread_id": thread_id, "datalake_enabled": True},
+        context={
+            "user_id": user_id,
+            "thread_id": thread_id,
+            "datalake_enabled": True,
+            "datalake_platform_token": "test-platform-token",
+        },
         config={"configurable": {"user_id": user_id, "thread_id": thread_id}},
     )
 
@@ -205,6 +210,7 @@ def test_data_qa_invocation_uses_secret_config_and_parses_sse():
         "http://appforge.internal:9080/appforge/openapi/v1/InvokeApp/app-v16p2syh",
     )
     assert call.kwargs["headers"]["Authorization"] == "Bearer secret-key"
+    assert call.kwargs["headers"]["Cookie"] == "cnooc.platform_token=test-platform-token"
     assert call.kwargs["json"]["inputs"] == {"hytoken": "", "hyaccount": ""}
     assert result["thinking"] == []
     assert call.kwargs["json"]["conversationId"].startswith("SquareWorkflow_")
@@ -302,6 +308,7 @@ def test_smart_qa_uses_retrieve_without_appforge_credentials():
         "scoreThresholdEnabled": False,
         "weight": 0.5,
     }
+    assert call.kwargs["headers"]["Cookie"] == "cnooc.platform_token=test-platform-token"
     assert result["chunks"] == [
         {
             "chunk_id": "chunk-1",

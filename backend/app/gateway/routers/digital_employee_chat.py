@@ -12,13 +12,13 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.gateway.auth.cnooc import CnoocAuthError
-from app.gateway.deps import get_checkpointer, get_local_provider, get_run_manager, get_stream_bridge
+from app.gateway.deps import get_checkpointer, get_run_manager, get_stream_bridge
 from app.gateway.digital_employee_chat_config import load_digital_employee_chat_config
-from app.gateway.internal_auth import get_trusted_internal_owner_user_id
 from app.gateway.routers.data_lake_auth import (
+    DataLakeTokenBindingError,
     DataLakeIdentityMismatchError,
-    get_data_lake_challenge_repository,
-    issue_verified_data_lake_token_for_user,
+    DataLakeUserUnavailableError,
+    resolve_bound_data_lake_user,
 )
 from app.gateway.routers.thread_runs import RunCreateRequest
 from app.gateway.services import start_run, wait_for_run_completion
@@ -108,44 +108,46 @@ async def chat_with_digital_employee(
     employee_id = body.employee_id.strip().lower().replace("_", "-")
     if employee_id not in config.allowed_agent_ids:
         raise HTTPException(status_code=404, detail="Digital employee not found")
-    owner_user_id = get_trusted_internal_owner_user_id(request)
-    if not owner_user_id:
-        raise HTTPException(status_code=400, detail="X-DeerFlow-Owner-User-Id is required")
     if not body.message.strip():
         raise HTTPException(status_code=422, detail="message must not be blank")
 
-    # The browser button derives its DeerFlow user from the session cookie and
-    # verifies the CNOOC identity before enabling Data Lake tools. This machine
-    # endpoint has no browser session, so resolve the caller's owner ID to a
-    # real user and perform the same server-side identity check before running.
-    try:
-        owner_user = await get_local_provider().get_user(owner_user_id)
-    except Exception as exc:
-        logger.exception("Failed to resolve digital employee API owner")
-        raise HTTPException(status_code=503, detail="Data Lake identity lookup is unavailable") from exc
-    if owner_user is None or getattr(owner_user, "is_disabled", False):
+    platform_token = config.datalake_platform_token
+    if not platform_token:
         raise HTTPException(
-            status_code=403,
+            status_code=503,
             detail={
-                "code": "data_lake_identity_unavailable",
-                "message": "The Data Lake owner is unavailable.",
+                "code": "data_lake_token_not_configured",
+                "message": "Digital employee Data Lake authorization is not configured.",
             },
         )
 
+    # The browser flow validates a Cookie against CNOOC and the stored user hash.
+    # This machine endpoint performs the same checks using its Secret-backed
+    # service-account token; no caller-supplied user ID or browser Cookie is used.
     try:
-        issued_token, _ = await issue_verified_data_lake_token_for_user(
-            owner_user,
-            get_data_lake_challenge_repository(),
-        )
-        # The API uses the successful identity check as its authorization gate.
-        # Never return or log the raw platform token.
-        del issued_token
+        owner_user, _ = await resolve_bound_data_lake_user(platform_token)
     except DataLakeIdentityMismatchError as exc:
         raise HTTPException(
             status_code=403,
             detail={
                 "code": "data_lake_identity_mismatch",
                 "message": "The Data Lake identity does not match this DeerFlow user.",
+            },
+        ) from exc
+    except DataLakeTokenBindingError as exc:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "data_lake_token_binding_mismatch",
+                "message": "The configured Data Lake token is not bound to its DeerFlow user.",
+            },
+        ) from exc
+    except DataLakeUserUnavailableError as exc:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "data_lake_identity_unavailable",
+                "message": "No active DeerFlow user matches the Data Lake identity.",
             },
         ) from exc
     except CnoocAuthError as exc:
@@ -159,6 +161,13 @@ async def chat_with_digital_employee(
     except Exception as exc:
         logger.exception("Data Lake identity preflight failed for digital employee API")
         raise HTTPException(status_code=503, detail="Data Lake authorization is unavailable") from exc
+
+    # Request-scoped state is the trusted bridge into start_run/services. The
+    # raw token never enters Run metadata, configurable state, or the response.
+    request.state.digital_employee_datalake_verified = True
+    request.state.digital_employee_datalake_user = owner_user
+    request.state.digital_employee_datalake_token = platform_token
+    owner_user_id = str(owner_user.id)
 
     try:
         published_agents = await asyncio.to_thread(list_team_agents)

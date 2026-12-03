@@ -292,6 +292,7 @@ _CONTEXT_INTERNAL_CALLER_KEYS: frozenset[str] = frozenset({"non_interactive"})
 #                              webhooks) so ClarificationMiddleware proceeds
 #                              instead of dead-ending the run.
 _DATALAKE_CONTEXT_KEY = "datalake_enabled"
+_DATALAKE_PLATFORM_TOKEN_CONTEXT_KEY = "datalake_platform_token"
 _CONTEXT_RUNTIME_ONLY_KEYS: frozenset[str] = frozenset({"github_token", "disable_clarification", _DATALAKE_CONTEXT_KEY})
 _INVALID_DATALAKE_CONTEXT_DETAIL = {
     "code": "invalid_datalake_context",
@@ -327,20 +328,36 @@ def inject_data_lake_access_context(config: dict[str, Any], request: Request, *,
     or a client-supplied enabled flag alone. Raw credentials stay out of runs.
     """
     runtime_context = config.setdefault("context", {})
+    # Never trust a token copied from body.context/body.config. The only
+    # accepted token sources are the authenticated browser Cookie or the
+    # Digital Employee route's request-scoped, preverified Secret token.
+    runtime_context.pop(_DATALAKE_PLATFORM_TOKEN_CONTEXT_KEY, None)
+    configurable = config.get("configurable")
+    if isinstance(configurable, dict):
+        configurable.pop(_DATALAKE_PLATFORM_TOKEN_CONTEXT_KEY, None)
+
     user = getattr(request.state, "user", None)
     token = request.cookies.get(CNOOC_PLATFORM_TOKEN_COOKIE_NAME, "").strip()
     requested = runtime_context.get(_DATALAKE_CONTEXT_KEY) is True
+    is_internal = getattr(request.state, "auth_source", None) == AUTH_SOURCE_INTERNAL
+    verified_service_user = getattr(request.state, "digital_employee_datalake_user", None)
+    if is_internal and getattr(request.state, "digital_employee_datalake_verified", False) is True:
+        user = verified_service_user
+        token = str(getattr(request.state, "digital_employee_datalake_token", "") or "").strip()
+
     if not requested:
         reason = "not_requested"
-    elif getattr(request.state, "auth_source", None) == AUTH_SOURCE_INTERNAL:
+    elif is_internal and verified_service_user is None:
         reason = "internal_caller"
     elif not token:
         reason = "missing_session"
     elif not platform_token_matches_user(user, token):
-        reason = "session_user_mismatch"
+        reason = "token_user_mismatch"
     else:
         reason = "authorized"
     runtime_context[_DATALAKE_CONTEXT_KEY] = reason == "authorized"
+    if runtime_context[_DATALAKE_CONTEXT_KEY]:
+        runtime_context[_DATALAKE_PLATFORM_TOKEN_CONTEXT_KEY] = token
     logger.info(
         "DATALAKE_ACCESS run_id=%s requested_enabled=%s effective_enabled=%s authorization_reason=%s",
         sanitize_log_param(str(run_id or "")),
@@ -424,6 +441,10 @@ def merge_run_context_overrides(config: dict[str, Any], context: Mapping[str, An
 async def resolve_trusted_internal_owner_for_attribution(request: Request, owner_user_id: str | None) -> Any | None:
     """Resolve the DeerFlow user used only for trusted internal attribution."""
 
+    if getattr(request.state, "digital_employee_datalake_verified", False) is True:
+        verified_user = getattr(request.state, "digital_employee_datalake_user", None)
+        if verified_user is not None:
+            return verified_user
     if not owner_user_id:
         return None
     user = getattr(request.state, "user", None)

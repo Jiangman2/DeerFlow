@@ -21,6 +21,7 @@ def _bounded_int(name: str, default: int, minimum: int, maximum: int) -> int:
 class DigitalEmployeeChatConfig:
     enabled: bool
     api_key: str = field(repr=False)
+    datalake_platform_token: str = field(default="", repr=False)
     allowed_agent_ids: frozenset[str] = frozenset()
     run_timeout_seconds: int = 600
 
@@ -50,6 +51,7 @@ def load_digital_employee_chat_config() -> DigitalEmployeeChatConfig:
     return DigitalEmployeeChatConfig(
         enabled=enabled,
         api_key=api_key,
+        datalake_platform_token=os.getenv("DIGITAL_EMPLOYEE_DATALAKE_PLATFORM_TOKEN", "").strip(),
         allowed_agent_ids=allowed_agent_ids,
         run_timeout_seconds=_bounded_int("DIGITAL_EMPLOYEE_CHAT_RUN_TIMEOUT_SECONDS", 600, 30, 600),
     )
