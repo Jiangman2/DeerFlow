@@ -11,8 +11,15 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from app.gateway.deps import get_checkpointer, get_run_manager, get_stream_bridge
+from app.gateway.auth.cnooc import CnoocAuthError
+from app.gateway.deps import get_checkpointer, get_local_provider, get_run_manager, get_stream_bridge
 from app.gateway.digital_employee_chat_config import load_digital_employee_chat_config
+from app.gateway.internal_auth import get_trusted_internal_owner_user_id
+from app.gateway.routers.data_lake_auth import (
+    DataLakeIdentityMismatchError,
+    get_data_lake_challenge_repository,
+    issue_verified_data_lake_token_for_user,
+)
 from app.gateway.routers.thread_runs import RunCreateRequest
 from app.gateway.services import start_run, wait_for_run_completion
 from deerflow.config.agents_config import list_team_agents
@@ -21,7 +28,6 @@ from deerflow.runtime import RunStatus, serialize_channel_values_for_api
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["digital-employee-chat"])
 ENDPOINT = "/api/v1/integrations/digital-employees/chat"
-INTEGRATION_OWNER_USER_ID = "digital-employee-api"
 
 
 class DigitalEmployeeChatRequest(BaseModel):
@@ -102,8 +108,57 @@ async def chat_with_digital_employee(
     employee_id = body.employee_id.strip().lower().replace("_", "-")
     if employee_id not in config.allowed_agent_ids:
         raise HTTPException(status_code=404, detail="Digital employee not found")
+    owner_user_id = get_trusted_internal_owner_user_id(request)
+    if not owner_user_id:
+        raise HTTPException(status_code=400, detail="X-DeerFlow-Owner-User-Id is required")
     if not body.message.strip():
         raise HTTPException(status_code=422, detail="message must not be blank")
+
+    # The browser button derives its DeerFlow user from the session cookie and
+    # verifies the CNOOC identity before enabling Data Lake tools. This machine
+    # endpoint has no browser session, so resolve the caller's owner ID to a
+    # real user and perform the same server-side identity check before running.
+    try:
+        owner_user = await get_local_provider().get_user(owner_user_id)
+    except Exception as exc:
+        logger.exception("Failed to resolve digital employee API owner")
+        raise HTTPException(status_code=503, detail="Data Lake identity lookup is unavailable") from exc
+    if owner_user is None or getattr(owner_user, "is_disabled", False):
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "data_lake_identity_unavailable",
+                "message": "The Data Lake owner is unavailable.",
+            },
+        )
+
+    try:
+        issued_token, _ = await issue_verified_data_lake_token_for_user(
+            owner_user,
+            get_data_lake_challenge_repository(),
+        )
+        # The API uses the successful identity check as its authorization gate.
+        # Never return or log the raw platform token.
+        del issued_token
+    except DataLakeIdentityMismatchError as exc:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "code": "data_lake_identity_mismatch",
+                "message": "The Data Lake identity does not match this DeerFlow user.",
+            },
+        ) from exc
+    except CnoocAuthError as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            code, message, response_status = "data_lake_login_required", "Data Lake authentication is required.", 401
+        elif exc.status_code == status.HTTP_403_FORBIDDEN:
+            code, message, response_status = "data_lake_permission_denied", "This account does not have Data Lake access.", 403
+        else:
+            code, message, response_status = "data_lake_authorization_failed", "Data Lake authorization failed.", 502
+        raise HTTPException(status_code=response_status, detail={"code": code, "message": message}) from exc
+    except Exception as exc:
+        logger.exception("Data Lake identity preflight failed for digital employee API")
+        raise HTTPException(status_code=503, detail="Data Lake authorization is unavailable") from exc
 
     try:
         published_agents = await asyncio.to_thread(list_team_agents)
@@ -113,11 +168,12 @@ async def chat_with_digital_employee(
     if not any(agent.name == employee_id for agent in published_agents):
         raise HTTPException(status_code=404, detail="Digital employee not found")
 
-    thread_id = _conversation_thread_id(INTEGRATION_OWNER_USER_ID, employee_id, body.conversation_id)
+    thread_id = _conversation_thread_id(owner_user_id, employee_id, body.conversation_id)
     run_body = RunCreateRequest(
         assistant_id=employee_id,
         input={"messages": [{"role": "user", "content": body.message}]},
         config={"configurable": {"thread_id": thread_id}},
+        context={"datalake_enabled": True},
         metadata={"source": "digital_employee_chat", "external_request_id": body.request_id},
         stream_mode=["values"],
         on_disconnect="cancel",

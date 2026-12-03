@@ -15,6 +15,7 @@ from starlette.responses import JSONResponse
 
 from app.gateway.auth.cnooc import (
     CnoocAuthError,
+    CnoocTokenCheckResult,
     check_cnooc_token,
     issue_data_lake_token,
 )
@@ -156,6 +157,28 @@ def get_data_lake_challenge_repository() -> DataLakeAuthChallengeRepository:
     return DataLakeAuthChallengeRepository(session_factory)
 
 
+class DataLakeIdentityMismatchError(Exception):
+    """Raised when the issued Data Lake token belongs to a different user."""
+
+
+async def issue_verified_data_lake_token_for_user(
+    user,
+    repository: DataLakeAuthChallengeRepository,
+) -> tuple[str, CnoocTokenCheckResult]:
+    """Issue a Data Lake token and verify that it identifies the given user."""
+    challenge = secrets.token_urlsafe(32)
+    await repository.create(
+        challenge_hash=_challenge_hash(challenge),
+        user_id=str(user.id),
+        expires_at=datetime.now(UTC) + _CHALLENGE_TTL,
+    )
+    token = await issue_data_lake_token(challenge)
+    checked = await check_cnooc_token(token)
+    if not _checked_identity_matches_user(user, checked.user.platform_user_id, checked.user.email):
+        raise DataLakeIdentityMismatchError("The Data Lake identity does not match the DeerFlow user")
+    return token, checked
+
+
 async def _read_callback_payload(
     request: Request,
 ) -> DataLakeCallbackRequest | JSONResponse:
@@ -193,24 +216,8 @@ async def authorize_data_lake(
         response.headers.update(_SAFE_HEADERS)
         return DataLakeAuthorizationResponse(code="already_authorized")
 
-    challenge = secrets.token_urlsafe(32)
     try:
-        await repository.create(
-            challenge_hash=_challenge_hash(challenge),
-            user_id=str(user.id),
-            expires_at=datetime.now(UTC) + _CHALLENGE_TTL,
-        )
-    except Exception:
-        logger.exception("Failed to persist a Data Lake authentication challenge")
-        return _error_response(
-            request,
-            status.HTTP_500_INTERNAL_SERVER_ERROR,
-            "internal_error",
-            "Gateway persistence failure.",
-        )
-    try:
-        token = await issue_data_lake_token(challenge)
-        checked = await check_cnooc_token(token)
+        token, checked = await issue_verified_data_lake_token_for_user(user, repository)
     except CnoocAuthError as exc:
         if exc.status_code == status.HTTP_401_UNAUTHORIZED:
             error_code = "data_lake_login_required"
@@ -227,12 +234,7 @@ async def authorize_data_lake(
             error_code,
             error_message,
         )
-
-    if not _checked_identity_matches_user(
-        user,
-        checked.user.platform_user_id,
-        checked.user.email,
-    ):
+    except DataLakeIdentityMismatchError:
         mismatch_response = _error_response(
             request,
             status.HTTP_403_FORBIDDEN,
@@ -241,6 +243,14 @@ async def authorize_data_lake(
         )
         clear_cnooc_platform_token_cookie(mismatch_response, request)
         return mismatch_response
+    except Exception:
+        logger.exception("Failed to authorize Data Lake access for user %s", user.id)
+        return _error_response(
+            request,
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "internal_error",
+            "Gateway authorization failure.",
+        )
 
     try:
         await get_local_provider().bind_cnooc_platform_token(str(user.id), checked.platform_token_hash)

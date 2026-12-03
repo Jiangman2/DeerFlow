@@ -11,6 +11,7 @@ Fine-grained permission checks remain in authz.py decorators.
 
 import hmac
 import os
+import re
 from collections.abc import Callable
 
 from fastapi import HTTPException, Request, Response
@@ -172,12 +173,18 @@ class AuthMiddleware(BaseHTTPMiddleware):
                     content={"detail": "Invalid digital employee integration credential"},
                     headers={"WWW-Authenticate": "Bearer"},
                 )
-            from app.gateway.internal_auth import get_internal_user
+            from app.gateway.internal_auth import INTERNAL_OWNER_USER_ID_HEADER_NAME, get_internal_user
 
-            # This API is authenticated by its dedicated Bearer key. It has no
-            # caller-supplied user identity; all requests use a server-owned
-            # integration identity and are separated by conversation_id.
-            user = get_internal_user(owner_user_id="digital-employee-api")
+            owner_user_id = request.headers.get(INTERNAL_OWNER_USER_ID_HEADER_NAME, "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", owner_user_id):
+                return JSONResponse(
+                    status_code=400,
+                    content={"detail": "X-DeerFlow-Owner-User-Id must be 1-64 letters, digits, underscores, or hyphens"},
+                )
+            # The dedicated Bearer key authenticates the integration caller.
+            # The supplied owner ID is resolved and identity-checked by the
+            # digital-employee route before a run is allowed to start.
+            user = get_internal_user(owner_user_id=owner_user_id)
             request.state.user = user
             request.state.auth_source = AUTH_SOURCE_INTERNAL
             request.state.auth = AuthContext(user=user, permissions=_ALL_PERMISSIONS)
