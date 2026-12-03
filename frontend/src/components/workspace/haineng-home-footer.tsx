@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "@/core/i18n/hooks";
 
+import "./haineng-home-contact.css";
+
 type Counts = {
   todayModelCallCount: number;
   totalModelCallCount: number;
@@ -14,12 +16,12 @@ type ActivityCounts = { todayUsers: number; todayTasks: number };
 const SUPPORT_EMAIL = "sh_tyznt@cnooc.com.cn";
 const SUPPORT_CONTACTS = [
   {
-    label: "generalAgent",
+    label: "generalAgentEmail",
     email: SUPPORT_EMAIL,
     phone: "010-84521331",
   },
   {
-    label: "aiPlatform",
+    label: "aiPlatformEmail",
     email: "sh_ai@cnooc.com.cn",
     phone: "010-84521314",
   },
@@ -122,7 +124,7 @@ export function HainengHomeFooter() {
                 {t.welcome.feedback}
               </a>
             </div>
-            <dl className="cnooc-home-contact-details">
+            <dl className="cnooc-home-contact-list">
               {SUPPORT_CONTACTS.map(({ label, email, phone }) => (
                 <div key={label} className="cnooc-home-contact-service">
                   <dt>{t.welcome[label]}</dt>

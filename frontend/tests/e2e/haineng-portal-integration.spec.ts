@@ -54,6 +54,8 @@ test("homepage shows Haineng links, model usage and contact details", async ({
     hasText: /人工智能平台|AI platform/,
   });
   await expect(contactServices).toHaveCount(2);
+  await expect(agentContact).toHaveCSS("border-top-width", "1px");
+  await expect(agentContact.locator("dd")).toHaveCSS("display", "flex");
   await expect(
     agentContact.getByRole("link", { name: "sh_tyznt@cnooc.com.cn" }),
   ).toHaveAttribute("href", "mailto:sh_tyznt@cnooc.com.cn");
