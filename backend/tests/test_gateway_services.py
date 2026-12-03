@@ -941,29 +941,23 @@ def test_data_lake_run_requires_opt_in_and_current_user_session(context, session
     assert token not in caplog.text
 
 
-def test_verified_digital_employee_service_account_gets_request_scoped_data_lake_context():
+def test_digital_employee_api_forwards_configured_token_without_login_preflight():
     from types import SimpleNamespace
 
     from starlette.requests import Request
 
-    from app.gateway.auth.cnooc import hash_cnooc_platform_token
     from app.gateway.services import build_run_config, inject_data_lake_access_context, merge_run_context_overrides
 
-    token = "service-account-platform-token"
-    user = SimpleNamespace(
-        id="service-user",
-        cnooc_platform_token_hash=hash_cnooc_platform_token(token),
-    )
+    token = "demo-platform-token"
     request = Request({"type": "http", "headers": []})
-    request.state.user = SimpleNamespace(id="integration", system_role="internal")
+    request.state.user = SimpleNamespace(id="digital-employee-api", system_role="internal")
     request.state.auth_source = AUTH_SOURCE_INTERNAL
-    request.state.digital_employee_datalake_verified = True
-    request.state.digital_employee_datalake_user = user
+    request.state.digital_employee_chat_api = True
     request.state.digital_employee_datalake_token = token
 
     config = build_run_config("thread-1", None, None)
     merge_run_context_overrides(config, {"datalake_enabled": True}, internal=True)
-    inject_data_lake_access_context(config, request, run_id="service-account-run")
+    inject_data_lake_access_context(config, request, run_id="digital-employee-api-test")
 
     assert config["context"]["datalake_enabled"] is True
     assert config["context"]["datalake_platform_token"] == token

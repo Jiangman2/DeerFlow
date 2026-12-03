@@ -161,37 +161,6 @@ class DataLakeIdentityMismatchError(Exception):
     """Raised when the issued Data Lake token belongs to a different user."""
 
 
-class DataLakeUserUnavailableError(Exception):
-    """Raised when a verified platform identity has no active DeerFlow user."""
-
-
-class DataLakeTokenBindingError(Exception):
-    """Raised when a verified Data Lake token is not bound to its DeerFlow user."""
-
-
-async def resolve_bound_data_lake_user(token: str):
-    """Verify a configured platform token and resolve its existing bound user.
-
-    This does not create or change a binding. It is used by the machine API
-    for a centrally configured service account, while the browser flow keeps
-    its existing challenge-and-cookie behavior.
-    """
-    checked = await check_cnooc_token(token)
-    provider = get_local_provider()
-    user = None
-    if checked.provider == "cnooc":
-        user = await provider.get_user_by_oauth("cnooc", checked.user.platform_user_id)
-    if user is None:
-        user = await provider.get_user_by_email(checked.user.email)
-    if user is None or getattr(user, "is_disabled", False):
-        raise DataLakeUserUnavailableError("No active DeerFlow user matches the Data Lake identity")
-    if not _checked_identity_matches_user(user, checked.user.platform_user_id, checked.user.email):
-        raise DataLakeIdentityMismatchError("The Data Lake identity does not match the DeerFlow user")
-    if not _platform_token_matches_user(user, token):
-        raise DataLakeTokenBindingError("The Data Lake token is not bound to the DeerFlow user")
-    return user, checked
-
-
 async def issue_verified_data_lake_token_for_user(
     user,
     repository: DataLakeAuthChallengeRepository,

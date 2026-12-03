@@ -174,12 +174,13 @@ class AuthMiddleware(BaseHTTPMiddleware):
                 )
             from app.gateway.internal_auth import get_internal_user
 
-            # The Bearer key authenticates the integration caller. The route
-            # resolves the verified service-account identity from its DataLake
-            # token; caller-supplied owner IDs are not used for this endpoint.
-            user = get_internal_user()
+            # The Bearer key authenticates the integration caller. DataLake
+            # authorization is carried separately by the configured platform
+            # token; caller-supplied owner IDs are ignored for this endpoint.
+            user = get_internal_user(owner_user_id="digital-employee-api")
             request.state.user = user
             request.state.auth_source = AUTH_SOURCE_INTERNAL
+            request.state.digital_employee_chat_api = True
             request.state.auth = AuthContext(user=user, permissions=_ALL_PERMISSIONS)
             token = set_current_user(user)
             try:

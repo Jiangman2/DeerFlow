@@ -75,17 +75,9 @@ async def test_missing_platform_token_returns_explicit_configuration_error(monke
 
 
 @pytest.mark.asyncio
-async def test_verified_service_account_runs_without_browser_cookie_or_owner_header(monkeypatch):
+async def test_service_account_runs_without_browser_cookie_or_owner_header(monkeypatch):
     api_key = "k" * 32
     token = "configured-platform-token"
-    user = SimpleNamespace(
-        id="service-account-user",
-        email="person@cnooc.com.cn",
-        oauth_provider="cnooc",
-        oauth_id="CNOOC-001",
-        cnooc_platform_token_hash="validated-hash",
-        is_disabled=False,
-    )
     monkeypatch.setattr(
         module,
         "_load_enabled_config",
@@ -96,7 +88,6 @@ async def test_verified_service_account_runs_without_browser_cookie_or_owner_hea
             allowed_agent_ids=frozenset({"employee"}),
         ),
     )
-    monkeypatch.setattr(module, "resolve_bound_data_lake_user", AsyncMock(return_value=(user, object())))
     monkeypatch.setattr(module.asyncio, "to_thread", AsyncMock(return_value=[SimpleNamespace(name="employee")]))
     run_record = SimpleNamespace(task=None, status=RunStatus.success, run_id="run-1")
     start_run = AsyncMock(return_value=run_record)
@@ -115,8 +106,7 @@ async def test_verified_service_account_runs_without_browser_cookie_or_owner_hea
     response = await module.chat_with_digital_employee(_body(), request)
 
     assert response.reply == "已检索资料"
-    assert request.state.digital_employee_datalake_verified is True
-    assert request.state.digital_employee_datalake_user is user
+    assert request.state.digital_employee_datalake_enabled is True
     assert request.state.digital_employee_datalake_token == token
     run_body = start_run.await_args.args[0]
     assert run_body.context == {"datalake_enabled": True}

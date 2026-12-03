@@ -26,11 +26,11 @@ The endpoint is disabled if its API configuration is missing or invalid. A missi
 
 In the checked-in local Kubernetes Secret example, the endpoint remains disabled by default. Do not put real credentials in a committed manifest. Production deployments should update the approved Secret Manager / External Secrets source, then roll out Gateway so the environment is refreshed.
 
-## Authentication and DataLake identity
+## Authentication and DataLake token
 
-The caller sends `Authorization: Bearer <DIGITAL_EMPLOYEE_CHAT_API_KEY>`. No DeerFlow login, browser Cookie, or owner-user header is required. Gateway validates the configured DataLake token against CNOOC, resolves its existing active DeerFlow user, and checks the user's stored token hash before starting the Agent. The verified user scopes the thread and the token is available only in that request's runtime context. DataLake tools forward it as the `cnooc.platform_token` Cookie to their upstream call.
+The caller sends `Authorization: Bearer <DIGITAL_EMPLOYEE_CHAT_API_KEY>`. No DeerFlow login, browser Cookie, or owner-user header is required. Gateway reads `DIGITAL_EMPLOYEE_DATALAKE_PLATFORM_TOKEN` from its Secret and passes it in the `cnooc.platform_token` Cookie when a DataLake tool makes its upstream request. The API does not perform a separate login or identity preflight; DataLake validates the token on the actual query request.
 
-This is a single service-account mode: all callers holding the API key use the DataLake permissions of the one DeerFlow account bound to the configured token. It does not isolate permissions by external caller. The token is never returned, logged, or written to prompts, run metadata, or checkpointed configurable state. Browser DataLake Cookie authorization remains unchanged.
+This is a single service-account mode: all callers holding the API key share the configured token's DataLake access. The token is never returned, logged, or written to prompts, run metadata, or checkpointed configurable state. Browser DataLake authorization remains unchanged.
 
 Conversation history is separated by the verified service-account user, `employee_id`, and `conversation_id`. Callers should use a unique `conversation_id` for each new conversation and reuse it for follow-up turns.
 
@@ -99,8 +99,7 @@ The caller should set its HTTP timeout slightly above the configured Gateway tim
 | HTTP status | Meaning |
 |---|---|
 | `401` | Missing or invalid integration key. |
-| `401` | Configured DataLake token is expired or requires upstream login. |
-| `403` | DataLake account lacks permission, the token identity does not match a DeerFlow user, or its hash is not bound to that user. |
+| `401` / `403` | The DataLake tool's upstream request reports that the token is invalid or lacks permission; the employee may describe the retrieval error in `reply`. |
 | `404` | Employee is not allowlisted or is not published to the team catalog. |
 | `408` | Caller disconnected before completion. |
 | `422` | Invalid JSON fields or blank message. |

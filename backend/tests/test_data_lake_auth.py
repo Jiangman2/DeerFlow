@@ -1,6 +1,5 @@
 import hashlib
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock
 
 import httpx
 import pytest
@@ -61,7 +60,6 @@ class _Provider:
         self.email_lookup = email
         return self.user if self.user and self.user.email.casefold() == email.casefold() else None
 
-
 def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
@@ -106,64 +104,6 @@ def test_data_lake_authorization_reuses_existing_http_only_cookie(monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"code": "already_authorized"}
     assert repository.created is None
-
-
-@pytest.mark.asyncio
-async def test_machine_token_resolves_existing_user_and_requires_hash_binding(monkeypatch):
-    token = "configured-platform-token"
-    user = User(
-        id="user-1",
-        email="person@cnooc.com.cn",
-        oauth_provider="cnooc",
-        oauth_id="CNOOC-001",
-        cnooc_platform_token_hash=_token_hash(token),
-    )
-    provider = _Provider(user)
-    checked = _checked_identity(user, token)
-    monkeypatch.setattr(data_lake_auth, "check_cnooc_token", AsyncMock(return_value=checked))
-    monkeypatch.setattr(data_lake_auth, "get_local_provider", lambda: provider)
-
-    resolved, verified = await data_lake_auth.resolve_bound_data_lake_user(token)
-
-    assert resolved is user
-    assert verified is checked
-    assert provider.oauth_lookup == ("cnooc", "CNOOC-001")
-
-    user.cnooc_platform_token_hash = _token_hash("different-token")
-    with pytest.raises(data_lake_auth.DataLakeTokenBindingError):
-        await data_lake_auth.resolve_bound_data_lake_user(token)
-
-
-@pytest.mark.asyncio
-async def test_machine_token_rejects_mismatched_or_missing_deerflow_user(monkeypatch):
-    token = "configured-platform-token"
-    checked = cnooc.CnoocTokenCheckResult(
-        provider="cnooc",
-        platform_token_hash=_token_hash(token),
-        user=cnooc.CnoocUser(
-            platform_user_id="CNOOC-001",
-            deerflow_user_id="cnooc_CNOOC-001",
-            name="Platform User",
-            email="person@cnooc.com.cn",
-        ),
-    )
-    wrong_user = User(
-        id="wrong-user",
-        email="person@cnooc.com.cn",
-        oauth_provider="cnooc",
-        oauth_id="CNOOC-OTHER",
-        cnooc_platform_token_hash=_token_hash(token),
-    )
-    provider = _Provider(wrong_user)
-    monkeypatch.setattr(data_lake_auth, "check_cnooc_token", AsyncMock(return_value=checked))
-    monkeypatch.setattr(data_lake_auth, "get_local_provider", lambda: provider)
-    with pytest.raises(data_lake_auth.DataLakeIdentityMismatchError):
-        await data_lake_auth.resolve_bound_data_lake_user(token)
-
-    missing_provider = _Provider(None)
-    monkeypatch.setattr(data_lake_auth, "get_local_provider", lambda: missing_provider)
-    with pytest.raises(data_lake_auth.DataLakeUserUnavailableError):
-        await data_lake_auth.resolve_bound_data_lake_user(token)
 
 
 def test_data_lake_authorization_does_not_trust_another_users_cookie(monkeypatch):
