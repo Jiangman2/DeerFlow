@@ -129,10 +129,9 @@ export interface Translations {
     usageUnavailable: string;
     contactUs: string;
     feedback: string;
-    supportPhone: string;
     supportEmail: string;
-    generalAgentEmail: string;
-    aiPlatformEmail: string;
+    generalAgent: string;
+    aiPlatform: string;
     businessOwner: string;
     operationsOwner: string;
     serviceHours: string;

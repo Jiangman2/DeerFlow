@@ -1,5 +1,11 @@
 import { afterEach, expect, rs, test } from "@rstest/core";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 import { HainengHomeFooter } from "@/components/workspace/haineng-home-footer";
 import { zhCN } from "@/core/i18n/locales/zh-CN";
@@ -43,20 +49,31 @@ test("shows four independent counters and the updated contact/group details", as
   expect(container.querySelector(".cnooc-home-usage")?.textContent).toContain(
     "今日使用量：12",
   );
-  expect(screen.getByText("sh_tyznt@cnooc.com.cn").getAttribute("href")).toBe(
-    "mailto:sh_tyznt@cnooc.com.cn",
+  const agentContact = within(screen.getByText("通用智能体").parentElement!);
+  expect(
+    agentContact
+      .getByRole("link", { name: "sh_tyznt@cnooc.com.cn" })
+      .getAttribute("href"),
+  ).toBe("mailto:sh_tyznt@cnooc.com.cn");
+  expect(
+    agentContact
+      .getByRole("link", { name: "010-84521331" })
+      .getAttribute("href"),
+  ).toBe("tel:01084521331");
+  const platformContact = within(
+    screen.getByText("人工智能平台").parentElement!,
   );
-  expect(screen.getByText("sh_ai@cnooc.com.cn").getAttribute("href")).toBe(
-    "mailto:sh_ai@cnooc.com.cn",
-  );
-  expect(screen.getByText("通用智能体：")).toBeTruthy();
-  expect(screen.getByText("人工智能平台：")).toBeTruthy();
-  expect(screen.getByText("010-84521314").getAttribute("href")).toBe(
-    "tel:01084521314",
-  );
-  expect(screen.getByText("13520340738").getAttribute("href")).toBe(
-    "tel:13520340738",
-  );
+  expect(
+    platformContact
+      .getByRole("link", { name: "sh_ai@cnooc.com.cn" })
+      .getAttribute("href"),
+  ).toBe("mailto:sh_ai@cnooc.com.cn");
+  expect(
+    platformContact
+      .getByRole("link", { name: "010-84521314" })
+      .getAttribute("href"),
+  ).toBe("tel:01084521314");
+  expect(screen.queryByText("13520340738")).toBeNull();
   expect(screen.getByText("意见反馈").getAttribute("href")).toContain(
     "mailto:sh_tyznt@cnooc.com.cn?subject=",
   );

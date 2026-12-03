@@ -4146,15 +4146,9 @@
 
 .cnooc-home-contact-details {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   margin: 0;
-  padding: 14px 16px 17px;
-}
-
-.cnooc-home-contact-details > div {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px;
+  padding: 12px;
 }
 
 .cnooc-home-contact-details dt,
@@ -4162,28 +4156,48 @@
   margin: 0;
 }
 
-.cnooc-home-contact-details a {
-  color: inherit;
+.cnooc-home-contact-service {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--cnooc-line);
+  border-radius: 8px;
+}
+
+.cnooc-home-contact-service dt {
+  color: #303946;
+  font-weight: 600;
+}
+
+.cnooc-home-contact-service dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.cnooc-home-contact-service a {
+  color: var(--cnooc-blue-dark);
   overflow-wrap: anywhere;
   text-decoration: none;
 }
 
-.cnooc-home-contact-details a:hover {
-  color: var(--cnooc-blue-dark);
+.cnooc-home-contact-service a:hover,
+.cnooc-home-contact-service a:focus-visible {
   text-decoration: underline;
 }
 
-.cnooc-home-contact-phones a {
+.cnooc-home-contact-service a[href^="tel:"] {
   white-space: nowrap;
 }
-.cnooc-home-contact-phones {
-  white-space: nowrap;
-}
-@media (max-width: 360px) {
-  .cnooc-home-contact-details {
-    font-size: 12px;
-    padding-inline: 12px;
-  }
+
+.cnooc-home-contact-hours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 2px 1px;
+  font-size: 13px;
 }
 
 .cnooc-home-support-group {
@@ -4221,7 +4235,7 @@
 
 .cnooc-home-support-qr > span {
   line-height: 1.6;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 360px) {
