@@ -37,6 +37,12 @@ work_followup = importlib.util.module_from_spec(_work_followup_spec)
 _work_followup_spec.loader.exec_module(work_followup)
 lease_work = work_followup.lease_work
 
+_contact_spec = importlib.util.spec_from_file_location(
+    "frontend_contact_source_20261203", Path(__file__).with_name("frontend_contact_source_20261203.py")
+)
+frontend_contact = importlib.util.module_from_spec(_contact_spec)
+_contact_spec.loader.exec_module(frontend_contact)
+
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = 'deploy/enterprise/production-source-lock-20261029.json'
 RUNNER = 'release/production-source-20261022/ppt-master-runner/'
@@ -433,11 +439,14 @@ def verify(ref=None, lock_path=LOCK):
             extra.append(lease_work.post44.successor.ARCHIVE)
         if subprocess.check_output(["git", "ls-tree", "--name-only", ref, lease_work.post44.successor.current420.MANIFEST], cwd=ROOT).strip():
             extra.append(lease_work.post44.successor.current420.ARCHIVE)
+        if subprocess.check_output(['git', 'ls-tree', '--name-only', ref, frontend_contact.MANIFEST], cwd=ROOT).strip():
+            extra.append(frontend_contact.ARCHIVE)
         raw = subprocess.check_output(['git', 'archive', '--format=tar', ref,
             'backend/app', 'backend/packages/harness', 'frontend', RUNNER, FORMAT_BASELINE, lock_path, *extra], cwd=ROOT)
         with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
             archived = {m.name: tar.extractfile(m).read() for m in tar if m.isfile()}
     current_read = (lambda name: archived[name]) if archived is not None else (lambda name: (ROOT / name).read_bytes())
+    current_read, frontend_contact_result = frontend_contact.historical_view(current_read)
     current_read, procurement_result = lease_work.datalake_combined.procurement.historical_view(current_read)
     current_read = pagination.historical_read(current_read)
     current_read, work_followup_manifest = work_followup.historical_view(current_read)
@@ -594,6 +603,7 @@ def verify(ref=None, lock_path=LOCK):
             'work_integration_followup': work_followup_manifest,
             'weknora_sso_v41_source_verified': weknora_sso_v41_source_verified,
             'procurement_source': procurement_result,
+            'frontend_contact_source': frontend_contact_result,
             'sidechat_frontend_source': _nov02.followup.sidechat.summary(sidechat_manifest),
             'new_chat_model_source': _nov02.followup.new_chat.summary(new_chat_manifest),
             'dashboard_navigation_candidate': _nov02.followup.navigation.summary(navigation),

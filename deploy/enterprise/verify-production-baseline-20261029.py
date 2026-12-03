@@ -105,6 +105,8 @@ def verify(ref=None):
         expected.update(result['history_composer_candidate']['frontend_runtime_paths'])
     if result.get('work_integration_followup'):
         expected.update(result['work_integration_followup']['added_frontend_runtime'])
+    if result.get('frontend_contact_source'):
+        expected.update(result['frontend_contact_source']['added_frontend_runtime'])
     if ref:
         names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', ref, 'frontend/src', 'frontend/public'], cwd=ROOT).decode().splitlines()
         actual = set(names)

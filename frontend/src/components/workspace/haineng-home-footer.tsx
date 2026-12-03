@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 
 import { useI18n } from "@/core/i18n/hooks";
 
+import "./haineng-home-contact.css";
+
 type Counts = {
   todayModelCallCount: number;
   totalModelCallCount: number;
@@ -12,7 +14,18 @@ type Counts = {
 
 type ActivityCounts = { todayUsers: number; todayTasks: number };
 const SUPPORT_EMAIL = "sh_tyznt@cnooc.com.cn";
-const PLATFORM_EMAIL = "sh_ai@cnooc.com.cn";
+const SUPPORT_CONTACTS = [
+  {
+    label: "generalAgentEmail",
+    email: SUPPORT_EMAIL,
+    phone: "010-84521331",
+  },
+  {
+    label: "aiPlatformEmail",
+    email: "sh_ai@cnooc.com.cn",
+    phone: "010-84521314",
+  },
+] as const;
 
 export function HainengHomeFooter() {
   const { t } = useI18n();
@@ -111,29 +124,18 @@ export function HainengHomeFooter() {
                 {t.welcome.feedback}
               </a>
             </div>
-            <dl className="cnooc-home-contact-details">
-              <div>
-                <dt>{t.welcome.generalAgentEmail}：</dt>
-                <dd>
-                  <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>{t.welcome.aiPlatformEmail}：</dt>
-                <dd>
-                  <a href={`mailto:${PLATFORM_EMAIL}`}>{PLATFORM_EMAIL}</a>
-                </dd>
-              </div>
-              <div>
-                <dt>{t.welcome.supportPhone}：</dt>
-                <dd className="cnooc-home-contact-phones">
-                  <a href="tel:01084521314">010-84521314</a>
-                  <span>，</span>
-                  <a href="tel:13520340738">13520340738</a>
-                </dd>
-              </div>
-              <div>
-                <dt>{t.welcome.serviceHours}：</dt>
+            <dl className="cnooc-home-contact-list">
+              {SUPPORT_CONTACTS.map(({ label, email, phone }) => (
+                <div key={label} className="cnooc-home-contact-service">
+                  <dt>{t.welcome[label]}</dt>
+                  <dd>
+                    <a href={`mailto:${email}`}>{email}</a>
+                    <a href={`tel:${phone.replaceAll("-", "")}`}>{phone}</a>
+                  </dd>
+                </div>
+              ))}
+              <div className="cnooc-home-contact-hours">
+                <dt>{t.welcome.serviceHours}</dt>
                 <dd>8:30 ～ 17:30</dd>
               </div>
             </dl>

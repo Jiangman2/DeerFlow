@@ -1,7 +1,15 @@
 """Finite Markdown/SSE and Data QA deployment-source successor; no live acceptance claim."""
 import ast
 import hashlib
+import importlib.util
 import json
+from pathlib import Path
+
+_contact_spec = importlib.util.spec_from_file_location(
+    "frontend_contact_source_20261203", Path(__file__).with_name("frontend_contact_source_20261203.py")
+)
+frontend_contact = importlib.util.module_from_spec(_contact_spec)
+_contact_spec.loader.exec_module(frontend_contact)
 
 ARCHIVE = 'release/procurement-stream-source-20261123/'
 MANIFEST = ARCHIVE + "SOURCE.json"
@@ -87,8 +95,10 @@ def historical_view(read):
         if path == "k8s/local-pvc/nginx.conf" and digest(current) == INVITE_NGINX_SHA256:
             # Recover the exact November 23 file from the known November 27 successor.
             current = current.replace(b"\r\n", b"\n").replace(INVITE_ROUTE, b"", 1)
-        if path == WEKNORA_SSO_VERIFIER and digest(current) == WEKNORA_SSO_VERIFIER_SHA256:
-            current = prior_weknora_verifier(current)
+        if path == WEKNORA_SSO_VERIFIER:
+            current = frontend_contact.prior_verifier(current)
+            if digest(current) == WEKNORA_SSO_VERIFIER_SHA256:
+                current = prior_weknora_verifier(current)
         assert digest(current) == row["current_sha256"], (path, "PROCUREMENT_STREAM_CURRENT_CHANGED")
         parent = None if row["base_sha256"] is None else read(ARCHIVE + "baseline/" + path)
         assert (digest(parent) if parent is not None else None) == row["base_sha256"], (path, "PROCUREMENT_STREAM_PARENT_CHANGED")

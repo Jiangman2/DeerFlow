@@ -46,17 +46,31 @@ test("homepage shows Haineng links, model usage and contact details", async ({
         .evaluate((footer) => Number(getComputedStyle(footer).zIndex)),
     )
     .toBeGreaterThan(30);
-  await expect(page.getByText("sh_tyznt@cnooc.com.cn")).toBeVisible();
-  await expect(page.getByText("sh_ai@cnooc.com.cn")).toBeVisible();
-  await expect(page.locator(".cnooc-home-contact-details > div")).toHaveCount(
-    4,
-  );
+  const contactServices = page.locator(".cnooc-home-contact-service");
+  const agentContact = contactServices.filter({
+    hasText: /通用智能体|General-purpose agent/,
+  });
+  const platformContact = contactServices.filter({
+    hasText: /人工智能平台|AI platform/,
+  });
+  await expect(contactServices).toHaveCount(2);
+  await expect(agentContact).toHaveCSS("border-top-width", "1px");
+  await expect(agentContact.locator("dd")).toHaveCSS("display", "flex");
   await expect(
-    page.getByRole("link", { name: "010-84521314", exact: true }),
+    agentContact.getByRole("link", { name: "sh_tyznt@cnooc.com.cn" }),
+  ).toHaveAttribute("href", "mailto:sh_tyznt@cnooc.com.cn");
+  await expect(
+    agentContact.getByRole("link", { name: "010-84521331" }),
+  ).toHaveAttribute("href", "tel:01084521331");
+  await expect(
+    platformContact.getByRole("link", { name: "sh_ai@cnooc.com.cn" }),
+  ).toHaveAttribute("href", "mailto:sh_ai@cnooc.com.cn");
+  await expect(
+    platformContact.getByRole("link", { name: "010-84521314" }),
   ).toHaveAttribute("href", "tel:01084521314");
   await expect(
     page.getByRole("link", { name: "13520340738", exact: true }),
-  ).toHaveAttribute("href", "tel:13520340738");
+  ).toHaveCount(0);
   await expect(page.getByText("8:30 ～ 17:30")).toBeVisible();
   await expect(
     page.locator(".cnooc-home-contact-card-header a"),
@@ -91,4 +105,22 @@ test("homepage shows Haineng links, model usage and contact details", async ({
     "href",
     "https://ai.cnooc.com.cn/#/inferencePlatform/hyAppSquare",
   );
+
+  await page.setViewportSize({ width: 800, height: 640 });
+  await page.locator(".cnooc-home-contact button").hover();
+  const narrowCard = page.locator(".cnooc-home-contact-card");
+  await expect(narrowCard).toBeVisible();
+  const narrowLayout = await narrowCard.evaluate((card) => {
+    const { left, right } = card.getBoundingClientRect();
+    return {
+      left,
+      right,
+      viewportWidth: document.documentElement.clientWidth,
+      contentWidth: card.clientWidth,
+      scrollWidth: card.scrollWidth,
+    };
+  });
+  expect(narrowLayout.left).toBeGreaterThanOrEqual(0);
+  expect(narrowLayout.right).toBeLessThanOrEqual(narrowLayout.viewportWidth);
+  expect(narrowLayout.scrollWidth).toBe(narrowLayout.contentWidth);
 });
