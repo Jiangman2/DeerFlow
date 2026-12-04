@@ -26,10 +26,11 @@ export function weknoraTagsQueryKey(
   return ["weknora", "tags", knowledgeBaseId, tenantId];
 }
 
-export function useWeKnoraKnowledgeBases(userId?: string) {
+export function useWeKnoraKnowledgeBases(userId?: string, enabled = true) {
   return useQuery({
     queryKey: [...weknoraKnowledgeBasesQueryKey, userId ?? "anonymous"],
     queryFn: listWeKnoraKnowledgeBases,
+    enabled,
     staleTime: 15_000,
   });
 }
