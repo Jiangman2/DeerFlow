@@ -71,6 +71,10 @@ Ordinary and Digital Employee chats share one provider stack for thread-scoped
 subtasks, artifacts, Browser Live state, and prompt input, keeping both routes
 behaviorally aligned.
 
+New chats with the seven standards specialists preselect the Standards Database
+when it is available to the signed-in user. Users can remove it or choose
+another knowledge base in the composer.
+
 ```bash
 # Start development server
 pnpm dev
