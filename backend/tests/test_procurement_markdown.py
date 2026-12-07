@@ -54,6 +54,9 @@ class MarkdownTests(unittest.TestCase):
             report_format({"rule_version": "unknown"})
         prompt = build_prompt({"request_id": "test"}, [])
         self.assertIn("技术委托要求审查报告.md", prompt)
+        self.assertIn("一、审查结论；二、核心审查结果", prompt)
+        self.assertIn("从1到8连续编号", prompt)
+        self.assertIn("序号、检查项、判定状态、命中内容及材料位置、修正建议", prompt)
         self.assertIn("不要生成DOCX、PDF", prompt)
         self.assertNotIn("正常Office预览转换须成功", prompt)
 

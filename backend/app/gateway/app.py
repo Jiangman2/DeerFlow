@@ -276,15 +276,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         except Exception:
             logger.warning("tiktoken warm-up skipped", exc_info=True)
 
-        try:
-            removed_upload_staging_files = await asyncio.to_thread(cleanup_stale_upload_staging_files)
-            if removed_upload_staging_files:
-                logger.info(
-                    "Removed %d stale upload staging file(s)",
-                    removed_upload_staging_files,
-                )
-        except Exception:
-            logger.warning("Upload staging file cleanup skipped", exc_info=True)
+        if not os.environ.get("DEER_FLOW_UPLOAD_STAGING_ROOT"):
+            try:
+                removed_upload_staging_files = await asyncio.to_thread(cleanup_stale_upload_staging_files)
+                if removed_upload_staging_files:
+                    logger.info(
+                        "Removed %d stale upload staging file(s)",
+                        removed_upload_staging_files,
+                    )
+            except Exception:
+                logger.warning("Upload staging file cleanup skipped", exc_info=True)
 
     # Initialize LangGraph runtime components (StreamBridge, RunManager, checkpointer, store)
     async with langgraph_runtime(app, startup_config):

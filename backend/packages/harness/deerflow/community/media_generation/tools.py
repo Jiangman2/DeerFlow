@@ -31,6 +31,8 @@ from deerflow.tools.types import Runtime
 logger = logging.getLogger(__name__)
 
 IMAGE_API_URL_ENV = "DEERFLOW_IMAGE_GENERATION_API_URL"
+QWEN_IMAGE_URL = "https://aiapi.cnooc.com.cn/Qwen-Image-2512_1728/v1-image-generations"
+QWEN_IMAGE_KEY_ENV = "DEERFLOW_QWEN_IMAGE_API_KEY"
 VIDEO_API_URL_ENV = "DEERFLOW_VIDEO_GENERATION_API_URL"
 MEDIA_API_KEY_ENV = "DEERFLOW_MEDIA_GENERATION_API_KEY"
 VIDEO_DOWNLOAD_HOSTS_ENV = "DEERFLOW_VIDEO_GENERATION_DOWNLOAD_HOSTS"
@@ -371,22 +373,44 @@ async def generate_image_tool(
             raise MediaGenerationError("num_inference_steps must be between 1 and 200", code="invalid_parameters")
         negative_prompt = _validate_negative_prompt(negative_prompt)
 
-        body: dict[str, Any] = {
-            "prompt": prompt,
-            "response_format": "b64_json",
-            "size": size,
-            "output_format": output_format,
-            "seed": seed,
-            "n": 1,
-        }
-        if num_inference_steps is not None:
-            body["num_inference_steps"] = num_inference_steps
-        if negative_prompt is not None:
-            body["negative_prompt"] = negative_prompt
+        is_qwen = endpoint == QWEN_IMAGE_URL
+        if is_qwen:
+            key = os.getenv(QWEN_IMAGE_KEY_ENV, "").strip()
+            if not key:
+                raise MediaGenerationError("Qwen image credential is missing", code="not_configured")
+            if output_format == "webp":
+                raise MediaGenerationError("Qwen image supports PNG or JPEG", code="invalid_parameters")
+            if seed != 1024:
+                raise MediaGenerationError("Qwen image does not document a custom seed", code="invalid_parameters")
+            if negative_prompt:
+                prompt = _validate_prompt(f"{prompt}\nAvoid: {negative_prompt}")
+            body = {
+                "model": "Qwen-Image-2512",
+                "prompt": prompt,
+                "size": size,
+                "response_format": "b64_json",
+                "output_format": "jpeg" if output_format == "jpg" else "png",
+                "num_inference_steps": num_inference_steps or (8 if size == "512x512" else 30),
+            }
+            headers = {"Accept": "application/json", "Authorization": f"Bearer {key}"}
+        else:
+            body: dict[str, Any] = {
+                "prompt": prompt,
+                "response_format": "b64_json",
+                "size": size,
+                "output_format": output_format,
+                "seed": seed,
+                "n": 1,
+            }
+            if num_inference_steps is not None:
+                body["num_inference_steps"] = num_inference_steps
+            if negative_prompt is not None:
+                body["negative_prompt"] = negative_prompt
+            headers = _api_headers()
 
         timeout = float(_bounded_int_env("DEERFLOW_IMAGE_GENERATION_TIMEOUT_SECONDS", 600, 30, 1800))
         async with measure_model_async(os.getenv("DEERFLOW_IMAGE_MODEL_LABEL", "platform-image"), "image"), _async_client(read_timeout=timeout) as client:
-            async with client.stream("POST", endpoint, headers=_api_headers(), json=body) as response:
+            async with client.stream("POST", endpoint, headers=headers, json=body) as response:
                 _raise_for_status(response, operation="Image generation")
                 raw = await _read_limited_response(response, _MAX_IMAGE_RESPONSE_BYTES)
         content = _decode_generated_image(_response_json(raw, operation="Image generation"), output_format)
@@ -403,7 +427,7 @@ async def generate_image_tool(
                 "mime_type": _IMAGE_MIME[output_format],
                 "bytes": len(content),
                 "size": size,
-                "seed": seed,
+                **({} if is_qwen else {"seed": seed}),
             },
             virtual_path,
         )

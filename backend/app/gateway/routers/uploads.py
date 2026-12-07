@@ -31,6 +31,7 @@ from deerflow.config.app_config import AppConfig
 from deerflow.config.paths import get_paths
 from deerflow.runtime.user_context import get_effective_user_id
 from deerflow.sandbox.sandbox_provider import SandboxProvider, get_sandbox_provider
+from deerflow.uploads.staging import create_staging_file
 from deerflow.uploads.manager import (
     UPLOAD_STAGING_PREFIX,
     UPLOAD_STAGING_SUFFIX,
@@ -226,7 +227,7 @@ def _snapshot_existing_upload(destination: Path) -> _UploadRollbackSnapshot | No
             f"Upload destination is not a safe regular file: {destination.name}",
         )
 
-    backup_fd, backup_path_str = tempfile.mkstemp(
+    backup_fd, backup_path_str = create_staging_file(
         prefix=UPLOAD_STAGING_PREFIX,
         suffix=UPLOAD_STAGING_SUFFIX,
         dir=destination.parent,
@@ -274,7 +275,7 @@ def _rollback_upload_transaction(
 def _prepare_upload_destination(uploads_dir: os.PathLike[str] | str, display_filename: str) -> _UploadTempFile:
     uploads_dir_path = Path(uploads_dir)
     file_path = validate_upload_destination(uploads_dir_path, display_filename)
-    temp_fd, temp_path_str = tempfile.mkstemp(prefix=UPLOAD_STAGING_PREFIX, suffix=UPLOAD_STAGING_SUFFIX, dir=uploads_dir_path)
+    temp_fd, temp_path_str = create_staging_file(prefix=UPLOAD_STAGING_PREFIX, suffix=UPLOAD_STAGING_SUFFIX, dir=uploads_dir_path)
     temp_path = Path(temp_path_str)
     try:
         handle = os.fdopen(temp_fd, "wb")
@@ -340,7 +341,7 @@ def _write_parsed_markdown(
         # Markdown upload may legitimately own the default companion name.
         target_path.unlink(missing_ok=True)
         raise UploadDocumentParseError("Document parser returned no readable text")
-    temp_fd, temp_path_str = tempfile.mkstemp(
+    temp_fd, temp_path_str = create_staging_file(
         prefix=UPLOAD_STAGING_PREFIX,
         suffix=UPLOAD_STAGING_SUFFIX,
         dir=target_path.parent,
