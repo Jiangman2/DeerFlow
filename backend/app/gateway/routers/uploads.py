@@ -31,7 +31,6 @@ from deerflow.config.app_config import AppConfig
 from deerflow.config.paths import get_paths
 from deerflow.runtime.user_context import get_effective_user_id
 from deerflow.sandbox.sandbox_provider import SandboxProvider, get_sandbox_provider
-from deerflow.uploads.staging import create_staging_file
 from deerflow.uploads.manager import (
     UPLOAD_STAGING_PREFIX,
     UPLOAD_STAGING_SUFFIX,
@@ -48,6 +47,7 @@ from deerflow.uploads.manager import (
     upload_virtual_path,
     validate_upload_destination,
 )
+from deerflow.uploads.staging import create_staging_file
 from deerflow.utils.file_conversion import CONVERTIBLE_EXTENSIONS, convert_file_to_markdown
 from deerflow.utils.file_io import run_file_io
 

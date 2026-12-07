@@ -1,0 +1,43 @@
+{
+  "schema": "gateway-source-20261207.v1",
+  "base_commit": "77ccfc05f850dfc60ceaa4dc2d34d93ac15b8444",
+  "production_acceptance_claimed": false,
+  "changes": {
+    "backend/app/gateway/app.py": {
+      "base_sha256": "28748b1d8ea83302ff791908aefd2f6d7cfd92f270f6703580624161ae9c2278",
+      "current_sha256": "91586068a2470db945cbe18fdad68905172cf79645aabe7d36549c61d0a4c73e"
+    },
+    "backend/app/gateway/procurement_review/rules.py": {
+      "base_sha256": "20652b6724c0f664c6f745a1025c6b1d45162fcfa8c58cf7891c96af790edff4",
+      "current_sha256": "8c02699c0bfcc3bad8ade3631e7ddb068195e803865b5ed7a1d66b2bfa64cbdf"
+    },
+    "backend/app/gateway/routers/uploads.py": {
+      "base_sha256": "781de9216cea880fe55b5af093f820a0d5bdc0ec5ea16590f5195666be34adb6",
+      "current_sha256": "49b2eaffb1ca63cb384dd164bb1f34d0007e5f450a6688a1857020f003007821"
+    },
+    "backend/packages/harness/deerflow/community/media_generation/tools.py": {
+      "base_sha256": "d164e214b0d5f486a6abe61bc6c3cd594601f92fdbb9063f4ddade9c83811f17",
+      "current_sha256": "d95fa46b2254f836672d2fdb9578a78024ef7717c1ce6d36c9bf0e5ec2a7f9b9"
+    },
+    "backend/packages/harness/deerflow/uploads/staging.py": {
+      "base_sha256": null,
+      "current_sha256": "454956d0dcf2796a54401fac008e17c27cf955462318e2a01b5bf4f86a79154c"
+    },
+    "backend/tests/test_media_generation_tools.py": {
+      "base_sha256": "3c4c23dae47435ce348532bcf92411474e3129f721633de44a55f314603c2443",
+      "current_sha256": "4425a51d06681d54e92fe25dcd6daa8c12cd1c6c53748bcb67abbc721f6d1aa0"
+    },
+    "backend/tests/test_procurement_markdown.py": {
+      "base_sha256": "ed2a3e87f352e7f9d24a956e881e2362c51a23776ac874636d64c3412703bb58",
+      "current_sha256": "c4f6f09bd79a506f946c40409c2ab4a5b69a5e236abdf299798daba10b06754c"
+    },
+    "deploy/enterprise/verify-release-source-20261023.py": {
+      "base_sha256": "77c7e15b7eef6f086788d62370376765aead10d894481174a6f272bae584c8a7",
+      "current_sha256": "acec668d891c77b057ae4028a1864c0882319117682eaa4b1331398fd7c6fc43"
+    },
+    "docs/procurement-review-agent-prompt.md": {
+      "base_sha256": "bdee8a2eba4b47c7c55c0bb37dfe3f62977208a710ececcce34a83cddee8f9a6",
+      "current_sha256": "9d185f65d969ee662c5ed1ca97f5083c937aa777344251c6059dcf851cd70e38"
+    }
+  }
+}
