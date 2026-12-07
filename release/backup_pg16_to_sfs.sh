@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 umask 077
+if (( $# > 1 )); then
+  echo "Usage: $0 [pg_basebackup-max-rate]" >&2
+  exit 2
+fi
 [[ "$(hostname -s)" == datax-02 && "$(id -u)" == 0 ]]
 exec 9>/run/lock/deerflow-pg16-sfs-backup.lock
 flock -n 9 || { echo "Another SFS backup is running" >&2; exit 1; }
@@ -42,13 +46,15 @@ df -hT /opt "$mnt"
     [[ "${identity%%|*}" == 7665324964194644007 ]]
     [[ "$(pg_basebackup --version)" == *" 16.14"* ]]
     pg_verifybackup --version
-    echo BACKUP_STARTED
+    rate_args=()
+    if [[ -n "$1" ]]; then rate_args+=("--max-rate=$1"); fi
+    echo "BACKUP_STARTED max_rate=${1:-unlimited}"
     pg_basebackup -w -D /backup/data -Fp -X stream --no-slot \
-      --checkpoint=spread --max-rate=32M --no-estimate-size \
+      --checkpoint=spread "${rate_args[@]}" --no-estimate-size \
       --manifest-checksums=SHA256 --label=deerflow_sfs_basebackup --verbose
     echo BASE_COPY_COMPLETE
     pg_verifybackup /backup/data
     printf "%s\n" "$identity" > /backup/VERIFIED
     echo PG_BASEBACKUP_VERIFIED
-  ' &
+  ' pg-backup "${1:-}" &
 wait "$!"
