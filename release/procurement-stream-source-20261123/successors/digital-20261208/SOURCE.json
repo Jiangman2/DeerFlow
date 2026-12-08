@@ -120,6 +120,19 @@
     "sha256": "5f2241c7c7e6614f877240ce6464297edb20f7177c0e322c3f3203409a6c98a2",
     "parent_sha256": null
   },
+  "backend/tests/test_procurement_review.py": {
+    "sha256": "d88b69b1c2db1e00cf26be4c7815bfc8a4c7f2ab0cb8c8c97fe3a060bbe75878",
+    "parent_sha256": "d31891522bf518f85b2ba1136a58bb73f22c91e00aa4167d680be29f935926af",
+    "restore_lines": [
+      [
+        544,
+        549,
+        [
+          "    assert \"生成Markdown前先自查\" in prompt and \"不生成结果JSON\" in prompt\n"
+        ]
+      ]
+    ]
+  },
   "deploy/enterprise/verify-release-source-20261023.py": {
     "sha256": "1d7316c82ed192896e8b27ffaf0c0da714c14922121faf3f60dff5ab8145ff9e",
     "parent_sha256": "acec668d891c77b057ae4028a1864c0882319117682eaa4b1331398fd7c6fc43",
