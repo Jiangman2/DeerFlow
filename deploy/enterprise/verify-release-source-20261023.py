@@ -446,6 +446,8 @@ def verify(ref=None, lock_path=LOCK):
         with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
             archived = {m.name: tar.extractfile(m).read() for m in tar if m.isfile()}
     current_read = (lambda name: archived[name]) if archived is not None else (lambda name: (ROOT / name).read_bytes())
+    december = lease_work.datalake_combined.procurement.successor.gateway_dec07
+    current_read, december_gateway = december.historical_view(current_read, verify_all=True)
     current_read, frontend_contact_result = frontend_contact.historical_view(current_read)
     current_read, procurement_result = lease_work.datalake_combined.procurement.historical_view(current_read)
     current_read = pagination.historical_read(current_read)
@@ -546,6 +548,8 @@ def verify(ref=None, lock_path=LOCK):
                            and path.startswith(('backend/app/', 'backend/packages/harness/'))}
             if component == 'gateway' and work_followup_manifest:
                 actual -= set(work_followup_manifest['added_gateway_runtime'])
+            if component == 'gateway' and december_gateway:
+                actual.remove(december.ADDED_RUNTIME)
             if component == 'gateway' and procurement_result:
                 actual -= set(procurement_result["added_gateway_runtime"])
             if actual != set(expected):
@@ -604,6 +608,7 @@ def verify(ref=None, lock_path=LOCK):
             'weknora_sso_v41_source_verified': weknora_sso_v41_source_verified,
             'procurement_source': procurement_result,
             'frontend_contact_source': frontend_contact_result,
+            'gateway_source_dec07': december_gateway,
             'sidechat_frontend_source': _nov02.followup.sidechat.summary(sidechat_manifest),
             'new_chat_model_source': _nov02.followup.new_chat.summary(new_chat_manifest),
             'dashboard_navigation_candidate': _nov02.followup.navigation.summary(navigation),

@@ -11,6 +11,12 @@ _contact_spec = importlib.util.spec_from_file_location(
 frontend_contact = importlib.util.module_from_spec(_contact_spec)
 _contact_spec.loader.exec_module(frontend_contact)
 
+_gateway_spec = importlib.util.spec_from_file_location(
+    "gateway_source_20261207", Path(__file__).with_name("gateway_source_20261207.py")
+)
+gateway_dec07 = importlib.util.module_from_spec(_gateway_spec)
+_gateway_spec.loader.exec_module(gateway_dec07)
+
 ARCHIVE = 'release/procurement-stream-source-20261123/'
 MANIFEST = ARCHIVE + "SOURCE.json"
 MANIFEST_SHA256 = '2c02b39923ec28034745b2dd0daf93378d645204db44b1ad8be7f260305c5059'
@@ -76,6 +82,7 @@ def prior_weknora_verifier(current):
 
 
 def historical_view(read):
+    read, _ = gateway_dec07.historical_view(read)
     try:
         raw = read(MANIFEST)
     except (KeyError, FileNotFoundError):

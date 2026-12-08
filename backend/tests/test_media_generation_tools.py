@@ -232,3 +232,33 @@ def test_configured_tools_are_opt_in(monkeypatch) -> None:
         "generate_image",
         "generate_video",
     ]
+
+
+@pytest.mark.asyncio
+async def test_qwen_image_uses_model_credential_and_requested_size(tmp_path, monkeypatch):
+    png = b"\x89PNG\r\n\x1a\ngenerated"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer test-qwen-key"
+        assert json.loads(request.content) == {
+            "model": "Qwen-Image-2512",
+            "prompt": "Draw a lighthouse",
+            "response_format": "b64_json",
+            "output_format": "png",
+            "size": "512x512",
+            "num_inference_steps": 8,
+        }
+        return httpx.Response(200, json={"data": [{"b64_json": base64.b64encode(png).decode()}]})
+
+    monkeypatch.setenv(media_tools.IMAGE_API_URL_ENV, media_tools.QWEN_IMAGE_URL)
+    monkeypatch.setenv(media_tools.QWEN_IMAGE_KEY_ENV, "test-qwen-key")
+    monkeypatch.setattr(media_tools, "_async_client", lambda **kwargs: httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    result = await media_tools.generate_image_tool.coroutine(
+        runtime=_runtime(tmp_path),
+        tool_call_id="qwen-image",
+        prompt="Draw a lighthouse",
+        filename="lighthouse",
+        size="512x512",
+    )
+    assert _payload(result)["status"] == "completed"
+    assert (tmp_path / "outputs" / "lighthouse.png").read_bytes() == png
