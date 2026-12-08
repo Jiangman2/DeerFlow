@@ -133,8 +133,19 @@
       ]
     ]
   },
+  "deploy/enterprise/test_work_integration_source_20261106.py": {
+    "sha256": "91a5e909dd06dbad84d4379970f2d77e5413de454903fc00b7537284f8090d1b",
+    "parent_sha256": "1e39111adfc8025cd6c92513dccada1e2fbf3531cb0f5b07b5e2a7b4dc766cad",
+    "restore_lines": [
+      [
+        35,
+        38,
+        []
+      ]
+    ]
+  },
   "deploy/enterprise/verify-release-source-20261023.py": {
-    "sha256": "1d7316c82ed192896e8b27ffaf0c0da714c14922121faf3f60dff5ab8145ff9e",
+    "sha256": "9ee1bba5f52a105a4bca8d77d24e2a263f6a9b6c5c8b3b2cd9fff5835601d4ac",
     "parent_sha256": "acec668d891c77b057ae4028a1864c0882319117682eaa4b1331398fd7c6fc43",
     "restore_lines": [
       [

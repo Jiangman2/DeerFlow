@@ -443,7 +443,7 @@ def verify(ref=None, lock_path=LOCK):
             extra.append(frontend_contact.ARCHIVE)
         digital = lease_work.datalake_combined.procurement.successor.gateway_dec07
         if subprocess.check_output(["git", "ls-tree", "--name-only", ref, digital.DIGITAL_MANIFEST], cwd=ROOT).strip():
-            extra.extend(("docker/nginx/nginx.conf", "docs/digital-employee-chat-integration.md", "backend/tests/test_digital_employee_chat_api.py"))
+            extra.extend(("docker/nginx/nginx.conf", "docs/digital-employee-chat-integration.md", "backend/tests/test_digital_employee_chat_api.py", "deploy/enterprise/test_work_integration_source_20261106.py"))
         raw = subprocess.check_output(['git', 'archive', '--format=tar', ref,
             'backend/app', 'backend/packages/harness', 'frontend', RUNNER, FORMAT_BASELINE, lock_path, *extra], cwd=ROOT)
         with tarfile.open(fileobj=io.BytesIO(raw)) as tar:

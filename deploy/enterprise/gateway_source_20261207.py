@@ -18,7 +18,7 @@ def digest(raw):
 
 
 DIGITAL_MANIFEST = 'release/procurement-stream-source-20261123/successors/digital-20261208/SOURCE.json'
-DIGITAL_SEAL = '9907d322ba504168f1c70b05eeff69debb688909ae4b7148a9626c1e07790c16'
+DIGITAL_SEAL = '507a1f1dc8705249078a09d00be15a847e151dcba57c9ff54dbe4676c18f2b70'
 DIGITAL_ADDED = ('backend/app/gateway/digital_employee_chat_config.py', 'backend/app/gateway/routers/digital_employee_chat.py')
 
 
