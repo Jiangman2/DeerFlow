@@ -30,6 +30,7 @@ from app.gateway.routers import (
     dashboard,
     data_lake_auth,
     datalake,
+    digital_employee_chat,
     employee_analytics,
     employee_directory,
     features,
@@ -668,6 +669,7 @@ This gateway provides runtime endpoints for agent runs plus custom endpoints for
     # Auth API is mounted at /api/v1/auth
     app.include_router(auth.router)
     app.include_router(data_lake_auth.router)
+    app.include_router(digital_employee_chat.router)
     app.include_router(iam_account_sync.router)
 
     # Feedback API is mounted at /api/threads/{thread_id}/runs/{run_id}/feedback

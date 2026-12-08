@@ -332,6 +332,9 @@ def inject_data_lake_access_context(config: dict[str, Any], request: Request, *,
     requested = runtime_context.get(_DATALAKE_CONTEXT_KEY) is True
     if not requested:
         reason = "not_requested"
+    elif getattr(request.state, "auth_source", None) == "digital_employee_service":
+        # The dedicated middleware verified the bound service account before starting the run.
+        reason = "authorized"
     elif getattr(request.state, "auth_source", None) == AUTH_SOURCE_INTERNAL:
         reason = "internal_caller"
     elif not token:
@@ -914,7 +917,7 @@ async def start_run(
                     kwargs={"input": body.input, "config": redact_config_secrets(body.config)},
                     multitask_strategy=body.multitask_strategy,
                     model_name=model_name,
-                    user_id=owner_user_id,
+                    user_id=str(user.id) if getattr(request.state, "auth_source", None) == "digital_employee_service" else owner_user_id,
                 )
         except ConflictError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc

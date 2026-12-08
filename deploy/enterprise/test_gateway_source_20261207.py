@@ -39,7 +39,7 @@ class GatewaySourceTests(unittest.TestCase):
             source.historical_view({source.ADDED_RUNTIME: b""}.__getitem__)
         path = "backend/app/gateway/procurement_review/rules.py"
         parent = source.ARCHIVE + "baseline/" + path
-        subset = {p: self.read(p) for p in (source.MANIFEST, path, parent)}
+        subset = {p: self.read(p) for p in (source.DIGITAL_MANIFEST, source.MANIFEST, path, parent)}
         projected, _ = source.historical_view(subset.__getitem__)
         self.assertEqual(projected(path), subset[parent])
         with self.assertRaises(KeyError):

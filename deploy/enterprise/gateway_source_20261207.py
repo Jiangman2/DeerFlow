@@ -16,7 +16,51 @@ def digest(raw):
     return hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
 
 
+
+DIGITAL_MANIFEST = 'release/procurement-stream-source-20261123/successors/digital-20261208/SOURCE.json'
+DIGITAL_SEAL = '91023640a1c74b5cc86af7b0a46630fd65d1521434ef9f592d05c0b992aa7d78'
+DIGITAL_ADDED = ('backend/app/gateway/digital_employee_chat_config.py', 'backend/app/gateway/routers/digital_employee_chat.py')
+
+
+def digital_view(read, *, verify_all=False):
+    try:
+        raw = read(DIGITAL_MANIFEST)
+    except (FileNotFoundError, KeyError):
+        return read, ()
+    assert digest(raw) == DIGITAL_SEAL, "DIGITAL_MANIFEST_CHANGED"
+    rows = json.loads(raw)
+
+    def previous(path):
+        row = rows[path]
+        current = read(path).replace(b"\r\n", b"\n")
+        assert digest(current) == row["sha256"], (path, "DIGITAL_SOURCE_CHANGED")
+        if row["parent_sha256"] is None:
+            return None
+        lines = current.decode().splitlines(keepends=True)
+        for start, end, original in reversed(row["restore_lines"]):
+            lines[start:end] = original
+        parent = "".join(lines).encode()
+        assert digest(parent) == row["parent_sha256"], (path, "DIGITAL_PARENT_CHANGED")
+        return parent
+
+    def projected(path):
+        if path == DIGITAL_MANIFEST:
+            raise KeyError(path)
+        if path not in rows:
+            return read(path)
+        value = previous(path)
+        if value is None:
+            raise KeyError(path)
+        return value
+
+    if verify_all:
+        for path in rows:
+            previous(path)
+    return projected, DIGITAL_ADDED
+
+
 def historical_view(read, *, verify_all=False):
+    read, _ = digital_view(read)
     try:
         raw = read(MANIFEST)
     except (FileNotFoundError, KeyError):

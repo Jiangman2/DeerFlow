@@ -1,0 +1,190 @@
+{
+  "backend/app/gateway/app.py": {
+    "sha256": "2bada095a2c132d58d40f5cf5e8145032e1220ac7eddc1c76561bb241b73f419",
+    "parent_sha256": "91586068a2470db945cbe18fdad68905172cf79645aabe7d36549c61d0a4c73e",
+    "restore_lines": [
+      [
+        32,
+        33,
+        []
+      ],
+      [
+        671,
+        672,
+        []
+      ]
+    ]
+  },
+  "backend/app/gateway/auth_middleware.py": {
+    "sha256": "94548842fa3ce04443f25b82840527f7e743c90d8692b3ce91915bba9f1c82ea",
+    "parent_sha256": "054f0f887444058b8141137440c779a9221bbec235ffdb63f98ebd6df422903f",
+    "restore_lines": [
+      [
+        141,
+        156,
+        []
+      ]
+    ]
+  },
+  "backend/app/gateway/csrf_middleware.py": {
+    "sha256": "419b845d36a44052acbd17becbd301d368502ea3d123ccbd5e20197c22e676a1",
+    "parent_sha256": "9e031a79450221f116e79afd12cb95c2f48ba540de1d7d63e69e970e6759d075",
+    "restore_lines": [
+      [
+        61,
+        62,
+        []
+      ]
+    ]
+  },
+  "backend/app/gateway/digital_employee_chat_config.py": {
+    "sha256": "3ccd96738d4ab4c33738e6461268fe57f53b5becd470dc921bcc757b7bee70e5",
+    "parent_sha256": null
+  },
+  "backend/app/gateway/procurement_review/rules.py": {
+    "sha256": "22f315621d50de8d9ffd1c9ab0317dacf3c35a87a38f76eea616f41b04d94804",
+    "parent_sha256": "8c02699c0bfcc3bad8ade3631e7ddb068195e803865b5ed7a1d66b2bfa64cbdf",
+    "restore_lines": [
+      [
+        16,
+        17,
+        [
+          "        \"对照技术委托要求、立项审批页和预算下达通知。以预算下达通知文件头的完整组织名称（如XXX研究中心）为应签约主体，不取财务管理部文件、收文单位或抄送单位。该口径来自本次业务约定，不冒称制度原文。遮挡、不清或多个主体不明确则无法判断。\",\n"
+        ]
+      ],
+      [
+        29,
+        30,
+        [
+          "    \"6\": \"请核实签约主体与预算下达通知文件头的组织全名是否一致，不以财务部门名称代替组织名称。\",\n"
+        ]
+      ],
+      [
+        42,
+        43,
+        [
+          "    \"6\": \"本项目技术委托要求书＋立项审批页＋预算下达通知文件头原图；制度仅作依据核对，不替代已确认的文件头主体口径。\",\n"
+        ]
+      ],
+      [
+        54,
+        55,
+        [
+          "            \"签字栏和预算通知文件头需查看原始图像；只有文本且无法核对图像时明确无法判断。不能宣称验证签名真实性。\",\n"
+        ]
+      ],
+      [
+        62,
+        68,
+        [
+          "            \"生成Markdown前先自查：八项逐一判定，在对应检查项内说明所需材料的全文读取、原图核对、缺页或缺件情况。无法取得必要证据时保留该项，写无法判断。\",\n",
+          "            \"直接生成 UTF-8 Markdown 报告。标题为《立项审批智能审查报告》，标题后直接写审查结论。不要展示基本信息，\"\n",
+          "            \"不在开头、表格后或附录列项目名称、材料清单、审查日期、场景、依据、方式、任务标识或版本号。证据列仅按需注明文件和位置。\"\n",
+          "            \"正文仅含以下两个二级标题，顺序固定：一、审查结论；二、核心审查结果。\",\n",
+          "            \"一、审查结论：按第二部分八个固定检查项计数，先写“不符合N项”，每项一行编号列出简短问题；如有无法判断项，另写“无法判断M项（待核实）”，逐项简列待核实事项。\"\n",
+          "            \"每条用一句短句，省略背景和重复证据。两类分别计数，对应明细行，每个检查项只计一次。只有无法判断项时仍写“不符合0项”并列出待核实清单。两类均为零时本节只写“不符合0项”。不要列符合或不适用项，不另写总体通过结论。\",\n"
+        ]
+      ],
+      [
+        69,
+        70,
+        [
+          "            \"按不符合、无法判断、不适用、符合的顺序排列明细，同一状态内沿用清单顺序。排序后，序号列按展示顺序从1到8连续编号。每个检查项出现一次，判定、证据和建议随对应检查项移动。\",\n"
+        ]
+      ]
+    ]
+  },
+  "backend/app/gateway/routers/digital_employee_chat.py": {
+    "sha256": "1be2170135e425e8289d2a9dec25db263adfd2d863bb6ced515ce2b9c677fe89",
+    "parent_sha256": null
+  },
+  "backend/app/gateway/services.py": {
+    "sha256": "71e1c60bd9cd70bc990e27a54b300409ced12888417735ec5d04c7c36241169b",
+    "parent_sha256": "4bf26f6ac2166de7851015af36fed73a8b7d1b0e98b7918806c454e623dbd435",
+    "restore_lines": [
+      [
+        334,
+        337,
+        []
+      ],
+      [
+        919,
+        920,
+        [
+          "                    user_id=owner_user_id,\n"
+        ]
+      ]
+    ]
+  },
+  "backend/tests/test_digital_employee_chat_api.py": {
+    "sha256": "5f2241c7c7e6614f877240ce6464297edb20f7177c0e322c3f3203409a6c98a2",
+    "parent_sha256": null
+  },
+  "deploy/enterprise/verify-release-source-20261023.py": {
+    "sha256": "1d7316c82ed192896e8b27ffaf0c0da714c14922121faf3f60dff5ab8145ff9e",
+    "parent_sha256": "acec668d891c77b057ae4028a1864c0882319117682eaa4b1331398fd7c6fc43",
+    "restore_lines": [
+      [
+        443,
+        446,
+        []
+      ],
+      [
+        452,
+        453,
+        []
+      ],
+      [
+        556,
+        557,
+        []
+      ]
+    ]
+  },
+  "docker/nginx/nginx.conf": {
+    "sha256": "c69647130def12864ce67bbf99619623392293acbd0d3994597293ab9ac5c851",
+    "parent_sha256": "a3704a1f8cf5e1491a8fb5f39b85bdd23b37b5fd3ac954832f7d815de914bd30",
+    "restore_lines": [
+      [
+        809,
+        828,
+        []
+      ]
+    ]
+  },
+  "docs/digital-employee-chat-integration.md": {
+    "sha256": "303e28dafff2813ea5cfaddf26264ffa14ee35de3bc174f7d0146d04705ee2f4",
+    "parent_sha256": null
+  },
+  "docs/procurement-review-agent-prompt.md": {
+    "sha256": "ce717f7b28d844ab03277a2c2f7000b5a876de3a8e92263083dcebb70573ff12",
+    "parent_sha256": "9d185f65d969ee662c5ed1ca97f5083c937aa777344251c6059dcf851cd70e38",
+    "restore_lines": [
+      [
+        64,
+        65,
+        [
+          "应签约主体取预算下达通知文件头的完整组织名称，例如“XXX研究中心”，不取“财务管理部文件”、收文单位或抄送单位。必须查看文件头原图，提取名称并与技术委托要求书及立项审批页的相关主体信息交叉核对。不一致时列出原文、位置和建议，不替委托方裁定冲突材料中哪个有效。\n"
+        ]
+      ],
+      [
+        84,
+        85,
+        [
+          "1. **一、审查结论**。先写“不符合N项”，每个问题用一行短句列出。另列“无法判断M项（待核实）”和对应事项。两类均为零时只写“不符合0项”。\n"
+        ]
+      ]
+    ]
+  },
+  "k8s/local-pvc/nginx.conf": {
+    "sha256": "69a27d325b338ebdd4ea76a16c2d21d71e1474a5188046ae322edf5b8afb5158",
+    "parent_sha256": "c8a3793cc1aeebb9ca497c6c703516716fcdcfeeca24ebff0899430531687943",
+    "restore_lines": [
+      [
+        931,
+        950,
+        []
+      ]
+    ]
+  }
+}
