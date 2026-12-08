@@ -33,6 +33,9 @@ class WorkIntegrationSourceTests(unittest.TestCase):
         # projection. Corruption must fail at that exact earlier boundary.
         successor_present = (work.ROOT / work.lease_work.post44.successor.MANIFEST).is_file()
         modified_error = (ValueError, "POST51_FILE_CHANGED: " + MODIFIED) if successor_present else (AssertionError, "DATALAKE_COMBINED_CURRENT_CHANGED")
+        digital = work.lease_work.datalake_combined.procurement.successor.gateway_dec07
+        if (work.ROOT / digital.DIGITAL_MANIFEST).is_file():
+            modified_error = (AssertionError, "DIGITAL_SOURCE_CHANGED")
         for target, exception, error in ((MODIFIED, *modified_error), (ADDED, AssertionError, "WORK_FOLLOWUP_CURRENT_CHANGED"), (work.MANIFEST, AssertionError, "WORK_FOLLOWUP_SEAL_CHANGED")):
             with self.subTest(target=target), self.assertRaisesRegex(exception, error):
                 work.historical_view(lambda path: self.read(path) + (b"\n" if path == target else b""))
