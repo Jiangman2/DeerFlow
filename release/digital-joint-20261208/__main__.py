@@ -21,6 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from review import revise
 import runtime_mcp
 import mcp_connect
+import template_check
 from nginx_candidate import block, candidate, gateway as upstream, CHAT
 
 
@@ -158,13 +159,15 @@ def resume(name):
     st = json.loads(path.read_bytes())
     dep = get("deployment/"+name)
     check(dep["metadata"]["uid"] == st["uid"], "Deployment 已被重新创建")
-    check(dep["spec"]["template"] in (st["before"], st["after"]), "部署模板已另有改动，请复核")
+    live = dep["spec"]["template"]
+    check(any(template_check.same(live, x) for x in (st["before"],st["after"])),
+          template_check.explain(st["after"],live))
     if st.get("runtime_mcp"):
         ensure_runtime_entry()
-    if dep["spec"]["template"] == st["before"]:
-        patch(name, st["before"], st["after"], st["uid"])
+    if template_check.same(live, st["before"]):
+        patch(name, live, st["after"], st["uid"])
     else:
-        check(dep["spec"]["template"] == st["after"], "部署模板已另有改动，请复核")
+        check(template_check.same(live, st["after"]), "部署模板已另有改动，请复核")
     print(name, "使用已记录的发布计划", flush=True)
     return True
 
@@ -348,8 +351,11 @@ def deployed(name):
     st = json.loads((STATE/(name+".json")).read_bytes())
     dep = get("deployment/"+name)
     stable(dep)
-    check(dep["metadata"]["uid"] == st["uid"] and dep["spec"]["template"] == st["after"],
-          "当前 "+name+" 不是本次发布模板")
+    check(dep["metadata"]["uid"] == st["uid"], "UID_CHANGED "+name)
+    live = dep["spec"]["template"]
+    comparison = template_check.explain(st["after"], live)
+    check(template_check.same(st["after"],live), name+" "+comparison)
+    print(name, comparison, flush=True)
     return dep, st
 
 
@@ -410,12 +416,13 @@ def restore(name):
     st=json.loads(path.read_bytes())
     dep=get("deployment/"+name)
     check(dep["metadata"]["uid"]==st["uid"], "Deployment 已被替换")
-    check(dep["spec"]["template"] in (st["before"],st["after"]),name+" 发布后另有改动，请复核")
+    live = dep["spec"]["template"]
+    check(any(template_check.same(live, x) for x in (st["before"],st["after"])), name+" "+template_check.explain(st["after"],live))
     if st.get("runtime_mcp") and st["previous_mcp"] is None:
         check(not runtime_entry("remove"), "未能撤下本次登记的 MCP")
-    if dep["spec"]["template"]!=st["before"]:
-        check(dep["spec"]["template"]==st["after"], name+" 发布后另有改动，请人工合并回退")
-        patch(name,st["after"],st["before"],st["uid"])
+    if not template_check.same(live,st["before"]):
+        check(template_check.same(live,st["after"]), name+" 发布后另有改动，请人工合并回退")
+        patch(name,live,st["before"],st["uid"])
     print(name,"恢复原模板；等待原副本就绪",flush=True)
     subprocess.run(K+["rollout","status","deployment/"+name,"--timeout=12h"],check=True)
     if name=="gateway" and not st.get("runtime_mcp") and st["previous_mcp"] is None:
