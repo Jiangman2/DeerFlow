@@ -139,6 +139,21 @@ class AuthMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
 
     async def dispatch(self, request: Request, call_next: Callable) -> Response:
+        if request.method == "POST" and request.url.path.rstrip("/") == "/api/v1/integrations/digital-employees/chat":
+            from app.gateway.digital_employee_chat_config import AUTH_SOURCE, authenticate_service
+
+            try:
+                user = await authenticate_service(request)
+            except HTTPException as exc:
+                return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers)
+            request.state.auth_source = AUTH_SOURCE
+            request.state.user = user
+            token = set_current_user(user)
+            try:
+                return await call_next(request)
+            finally:
+                reset_current_user(token)
+
         if _is_oa_policy_flow_path(request.url.path):
             # Authenticate before FastAPI parses the multipart body. The route
             # repeats the check as defense in depth, but this early gate prevents

@@ -542,7 +542,11 @@ def report_fixture():
 
 def test_direct_markdown_prompt():
     prompt = build_prompt({"request_id": "request-1"}, [material()])
-    assert "生成Markdown前先自查" in prompt and "不生成结果JSON" in prompt
+    assert prompt.count("【检查规则】") == 8
+    assert "一、审查结论；二、核心审查结果" in prompt
+    assert "不要生成结果JSON" in prompt
+    assert "预算文件缺失" in prompt and "缺少原图" in prompt
+    assert "每条点名所涉项目文件" in prompt
     assert "审批完成日期只来自立项审批页" in prompt and "不核人员职务" in prompt
     assert "技术委托要求审查报告.md" in prompt
 

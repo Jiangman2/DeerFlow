@@ -441,12 +441,16 @@ def verify(ref=None, lock_path=LOCK):
             extra.append(lease_work.post44.successor.current420.ARCHIVE)
         if subprocess.check_output(['git', 'ls-tree', '--name-only', ref, frontend_contact.MANIFEST], cwd=ROOT).strip():
             extra.append(frontend_contact.ARCHIVE)
+        digital = lease_work.datalake_combined.procurement.successor.gateway_dec07
+        if subprocess.check_output(["git", "ls-tree", "--name-only", ref, digital.DIGITAL_MANIFEST], cwd=ROOT).strip():
+            extra.extend(("docker/nginx/nginx.conf", "docs/digital-employee-chat-integration.md", "backend/tests/test_digital_employee_chat_api.py", "deploy/enterprise/test_work_integration_source_20261106.py"))
         raw = subprocess.check_output(['git', 'archive', '--format=tar', ref,
             'backend/app', 'backend/packages/harness', 'frontend', RUNNER, FORMAT_BASELINE, lock_path, *extra], cwd=ROOT)
         with tarfile.open(fileobj=io.BytesIO(raw)) as tar:
             archived = {m.name: tar.extractfile(m).read() for m in tar if m.isfile()}
     current_read = (lambda name: archived[name]) if archived is not None else (lambda name: (ROOT / name).read_bytes())
     december = lease_work.datalake_combined.procurement.successor.gateway_dec07
+    current_read, digital_runtime = december.digital_view(current_read, verify_all=True)
     current_read, december_gateway = december.historical_view(current_read, verify_all=True)
     current_read, frontend_contact_result = frontend_contact.historical_view(current_read)
     current_read, procurement_result = lease_work.datalake_combined.procurement.historical_view(current_read)
@@ -550,6 +554,7 @@ def verify(ref=None, lock_path=LOCK):
                 actual -= set(work_followup_manifest['added_gateway_runtime'])
             if component == 'gateway' and december_gateway:
                 actual.remove(december.ADDED_RUNTIME)
+                actual.difference_update(digital_runtime)
             if component == 'gateway' and procurement_result:
                 actual -= set(procurement_result["added_gateway_runtime"])
             if actual != set(expected):

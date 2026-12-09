@@ -59,6 +59,7 @@ def should_check_csrf(request: Request) -> bool:
     if path in {
         "/api/agent_click",
         "/api/v1/integrations/procurement-review",
+        "/api/v1/integrations/digital-employees/chat",
         "/api/weknora/bailian/v1/audio/transcriptions",
         "/api/weknora/bailian/v1/embeddings",
         "/api/weknora/internal-models/v1/embeddings",
