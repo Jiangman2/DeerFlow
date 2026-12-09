@@ -22,29 +22,33 @@ DIGITAL_SEAL = '507a1f1dc8705249078a09d00be15a847e151dcba57c9ff54dbe4676c18f2b70
 DIGITAL_ADDED = ('backend/app/gateway/digital_employee_chat_config.py', 'backend/app/gateway/routers/digital_employee_chat.py')
 
 
-def digital_view(read, *, verify_all=False):
+MCP_MANIFEST = "release/procurement-stream-source-20261123/successors/mcp-20261209/SOURCE.json"
+MCP_SEAL = "9356c76f557ad9762688fbbf283f418e5d771d8e9e8266960aadef285a269d36"
+
+
+def _delta_view(read, manifest, seal, added, label, verify_all):
     try:
-        raw = read(DIGITAL_MANIFEST)
+        raw = read(manifest)
     except (FileNotFoundError, KeyError):
         return read, ()
-    assert digest(raw) == DIGITAL_SEAL, "DIGITAL_MANIFEST_CHANGED"
+    assert digest(raw) == seal, f"{label}_MANIFEST_CHANGED"
     rows = json.loads(raw)
 
     def previous(path):
         row = rows[path]
         current = read(path).replace(b"\r\n", b"\n")
-        assert digest(current) == row["sha256"], (path, "DIGITAL_SOURCE_CHANGED")
+        assert digest(current) == row["sha256"], (path, f"{label}_SOURCE_CHANGED")
         if row["parent_sha256"] is None:
             return None
         lines = current.decode().splitlines(keepends=True)
         for start, end, original in reversed(row["restore_lines"]):
             lines[start:end] = original
         parent = "".join(lines).encode()
-        assert digest(parent) == row["parent_sha256"], (path, "DIGITAL_PARENT_CHANGED")
+        assert digest(parent) == row["parent_sha256"], (path, f"{label}_PARENT_CHANGED")
         return parent
 
     def projected(path):
-        if path == DIGITAL_MANIFEST:
+        if path == manifest:
             raise KeyError(path)
         if path not in rows:
             return read(path)
@@ -56,7 +60,12 @@ def digital_view(read, *, verify_all=False):
     if verify_all:
         for path in rows:
             previous(path)
-    return projected, DIGITAL_ADDED
+    return projected, added
+
+
+def digital_view(read, *, verify_all=False):
+    read, _ = _delta_view(read, MCP_MANIFEST, MCP_SEAL, (), "MCP", verify_all)
+    return _delta_view(read, DIGITAL_MANIFEST, DIGITAL_SEAL, DIGITAL_ADDED, "DIGITAL", verify_all)
 
 
 def historical_view(read, *, verify_all=False):
