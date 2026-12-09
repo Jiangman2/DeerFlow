@@ -48,6 +48,17 @@ def verify(ref=None):
     spec = importlib.util.spec_from_file_location('historical_source_verifier', ROOT / 'deploy/enterprise/verify-release-source-20261023.py')
     old = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(old)
+    standards = old.lease_work.datalake_combined.standards
+    has_standards_module = bool(subprocess.check_output(
+        ['git', 'ls-tree', '--name-only', ref, standards.ADDED_RUNTIME], cwd=ROOT
+    ).strip()) if ref else (ROOT / standards.ADDED_RUNTIME).is_file()
+
+    def read_standards_source(path):
+        if path == standards.ADDED_RUNTIME and not has_standards_module:
+            raise FileNotFoundError(path)
+        return read(path)
+
+    standards_candidate = standards.qualify(read_standards_source)
     result = old.verify(ref, LOCK)
     prefetch(lock['evidence_files'])
     evidence = {name: read(name) for name in lock['evidence_files']}
@@ -107,6 +118,8 @@ def verify(ref=None):
         expected.update(result['work_integration_followup']['added_frontend_runtime'])
     if result.get('frontend_contact_source'):
         expected.update(result['frontend_contact_source']['added_frontend_runtime'])
+    if standards_candidate:
+        expected.update(standards_candidate['added_frontend_runtime'])
     if ref:
         names = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', ref, 'frontend/src', 'frontend/public'], cwd=ROOT).decode().splitlines()
         actual = set(names)
@@ -149,6 +162,10 @@ def verify(ref=None):
         result.update(status='WORK_INTEGRATION_FOLLOWUP_ON_HISTORICAL_BASELINE_VERIFIED',
                       runtime_accepted=False, candidate_deployed=False,
                       scope='Scoped Work candidate; historical sources and production acceptance preserved')
+    if standards_candidate:
+        result.update(status='STANDARDS_EMPLOYEE_KNOWLEDGE_SOURCE_VERIFIED',
+                      runtime_accepted=False, candidate_deployed=False,
+                      standards_employee_knowledge_source=standards_candidate)
     return result
 
 
