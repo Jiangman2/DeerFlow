@@ -1,0 +1,22 @@
+{
+  "context": "example-cluster",
+  "operator": "operator",
+  "operator_home": "/home/operator",
+  "image_source_node": "sandbox-0001",
+  "old_nodes": [
+    "sandbox-0001",
+    "sandbox-0002"
+  ],
+  "new_nodes": {
+    "sandbox-0003": "192.0.2.3",
+    "sandbox-0004": "192.0.2.4"
+  },
+  "archive_path": "/srv/export/sandbox.oci.tar",
+  "archive_bytes": 1,
+  "archive_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "sandbox_image": "registry.example/sandbox:release",
+  "ppt_repository": "registry.example/sandbox",
+  "sandbox_image_id": "0000000000000000000000000000000000000000000000000000000000000000",
+  "ppt_image_id": "0000000000000000000000000000000000000000000000000000000000000000",
+  "ppt_repo_digest": "0000000000000000000000000000000000000000000000000000000000000000"
+}
