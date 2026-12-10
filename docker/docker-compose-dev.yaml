@@ -156,7 +156,9 @@ services:
       # take effect on `make docker-restart` without requiring an image rebuild.
       - ./dev-entrypoint.sh:/usr/local/bin/dev-entrypoint.sh:ro
       - ../backend/:/app/backend/
-      - /opt/llm-wiki:/mnt/user-data/llm-wiki:ro
+      - ${DEERFLOW_WIKI_OPT_DIR:-/opt}/llm-wiki:/mnt/deerflow-wiki/llm-wiki:ro
+      - ${DEERFLOW_WIKI_OPT_DIR:-/opt}/mini-llm-wiki:/mnt/deerflow-wiki/mini-llm-wiki:ro
+      - ${DEERFLOW_WIKI_OPT_DIR:-/opt}/llm-wiki-access:/mnt/deerflow-wiki/access:ro
       - /opt/deployment:/mnt/user-data/deployment:ro
       # Preserve the .venv built during Docker image build — mounting the full backend/
       # directory above would otherwise shadow it with the (empty) host directory.
@@ -186,6 +188,7 @@ services:
       - CI=true
       - DEER_FLOW_PROJECT_ROOT=/app
       - DEER_FLOW_HOME=/app/backend/.deer-flow
+      - DEERFLOW_WIKI_ROOT=/mnt/deerflow-wiki
       - DEER_FLOW_CONFIG_PATH=/app/project/config.yaml
       - DEER_FLOW_EXTENSIONS_CONFIG_PATH=/app/project/extensions_config.json
       - DEER_FLOW_STREAM_BRIDGE_REDIS_URL=${DEER_FLOW_STREAM_BRIDGE_REDIS_URL:-redis://redis:6379/0}
