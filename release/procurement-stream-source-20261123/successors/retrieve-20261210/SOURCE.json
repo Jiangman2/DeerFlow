@@ -1,0 +1,146 @@
+{
+  "backend/app/gateway/digital_employee_chat_config.py": {
+    "sha256": "21ccac8a86fda5fee8f93e11c8bc08396039fe0f02fb8b649e708730edf9e190",
+    "parent_sha256": "3ccd96738d4ab4c33738e6461268fe57f53b5becd470dc921bcc757b7bee70e5",
+    "restore_lines": [
+      [
+        8,
+        9,
+        [
+          "from app.gateway.auth.cnooc import platform_token_matches_user\n"
+        ]
+      ],
+      [
+        35,
+        44,
+        [
+          "    if not platform_token_matches_user(user, token):\n"
+        ]
+      ]
+    ]
+  },
+  "backend/packages/harness/deerflow/agents/middlewares/tool_output_budget_middleware.py": {
+    "sha256": "69d3e9d16b5d1166231348ea18cfbd5050d3cd3e29bbb479f18b8b4a77c876ee",
+    "parent_sha256": "2d8be1cdffa8c34befc1d3e5bef19f9dbee721c887f404cc71a373c84bf5e06a",
+    "restore_lines": [
+      [
+        27,
+        28,
+        [
+          "from deerflow.config.tool_output_config import ToolOutputConfig\n"
+        ]
+      ],
+      [
+        569,
+        572,
+        []
+      ],
+      [
+        716,
+        722,
+        []
+      ],
+      [
+        735,
+        736,
+        [
+          "    return min(candidates) if candidates else -1\n"
+        ]
+      ]
+    ]
+  },
+  "backend/packages/harness/deerflow/community/appforge/tools.py": {
+    "sha256": "58ada87eab59869c7dbffd394f268b06e90093e4e1674cc4e6547513823593e5",
+    "parent_sha256": "2cc6a990353127739c0a8f12028bd09a7e75ab3aca89a21118579a2ecbba621d",
+    "restore_lines": [
+      [
+        27,
+        28,
+        []
+      ],
+      [
+        49,
+        50,
+        [
+          "_RETRIEVE_CHUNK_CHAR_LIMIT = 3_000\n"
+        ]
+      ],
+      [
+        606,
+        607,
+        [
+          "    if _encoded_length(fitted) <= _OUTPUT_CHAR_LIMIT:\n"
+        ]
+      ],
+      [
+        613,
+        615,
+        [
+          "                chunk[\"content\"] = str(chunk.get(\"content\") or \"\")[:600]\n",
+          "    while isinstance(fitted.get(\"chunks\"), list) and _encoded_length(fitted) > _OUTPUT_CHAR_LIMIT:\n"
+        ]
+      ],
+      [
+        616,
+        618,
+        []
+      ]
+    ]
+  },
+  "backend/packages/harness/deerflow/config/tool_output_config.py": {
+    "sha256": "00b2f6388021dff25acc42b386b729cf5af8b71605a406b01cb9b1e41d7ceda0",
+    "parent_sha256": "ce3dd001c3e6353a9aab3e70cd71a2ce68d97f1537f682b61cfa9bb185fed59f",
+    "restore_lines": [
+      [
+        5,
+        7,
+        []
+      ]
+    ]
+  },
+  "backend/tests/test_appforge_tools.py": {
+    "sha256": "45d8a28035a6d7f399e169a84645ed850d94468c2233f10782924ac2ab86eddb",
+    "parent_sha256": "53db575ebb741e5ae1423912878b03ef5224e60d85dc4ff5c288b7519f3a3980",
+    "restore_lines": [
+      [
+        319,
+        336,
+        []
+      ]
+    ]
+  },
+  "backend/tests/test_digital_employee_chat_api.py": {
+    "sha256": "17e0ff4bb2fea1173bdf232665effe251a89b4f7eadff69017e64872adb22dfc",
+    "parent_sha256": "5f2241c7c7e6614f877240ce6464297edb20f7177c0e322c3f3203409a6c98a2",
+    "restore_lines": [
+      [
+        23,
+        24,
+        []
+      ],
+      [
+        42,
+        63,
+        []
+      ]
+    ]
+  },
+  "docs/digital-employee-chat-integration.md": {
+    "sha256": "7a5b232289078904fa2339c4fe6b4875c41c9d1164e51462d9eb63783cd054fd",
+    "parent_sha256": "303e28dafff2813ea5cfaddf26264ffa14ee35de3bc174f7d0146d04705ee2f4",
+    "restore_lines": [
+      [
+        10,
+        11,
+        []
+      ],
+      [
+        14,
+        15,
+        [
+          "Gateway 每次请求核对账号状态与正式库的 Token 哈希绑定，数据湖 Token 保存在服务端。此机器接口使用员工配置的模型，每轮请求关闭思考、规划和子智能体，启用数据湖工具。模型配置若强制开启思考，仍服从该模型限制。两项工具沿用各自的正式上游凭证。平台依据工具回执作答。服务账号应专用于此接入，勿与浏览器个人工作区共用。\n"
+        ]
+      ]
+    ]
+  }
+}

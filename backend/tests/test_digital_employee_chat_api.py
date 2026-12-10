@@ -21,6 +21,7 @@ HEADERS = {"Authorization": "Bearer " + "x" * 32}
 
 @pytest.fixture
 def integration(monkeypatch):
+    monkeypatch.delenv("DIGITAL_EMPLOYEE_DATALAKE_VERIFIED_BINDING", raising=False)
     for key, value in {
         "DIGITAL_EMPLOYEE_CHAT_ENABLED": "true",
         "DIGITAL_EMPLOYEE_CHAT_API_KEY": "x" * 32,
@@ -39,6 +40,27 @@ def integration(monkeypatch):
     app.add_middleware(AuthMiddleware)
     app.add_middleware(CSRFMiddleware)
     return TestClient(app), provider
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("owner", "token", "disabled", "expected"),
+    [(OWNER, "bound-token", False, 200), (OWNER, "changed", False, 403), ("wrong-owner", "bound-token", False, 403), (OWNER, "bound-token", True, 403), ("", "", False, 403)],
+)
+async def test_fixed_binding_after_browser_reauthorization(integration, monkeypatch, owner, token, disabled, expected):
+    _, provider = integration
+    user = provider.get_user.return_value
+    user.cnooc_platform_token_hash = hash_cnooc_platform_token("new-browser-token")
+    user.is_disabled = disabled
+    pin = f"{owner}:{hash_cnooc_platform_token(token)}" if token else ""
+    monkeypatch.setenv("DIGITAL_EMPLOYEE_DATALAKE_VERIFIED_BINDING", pin)
+    request = SimpleNamespace(headers={"authorization": HEADERS["Authorization"]})
+    if expected == 200:
+        assert await settings.authenticate_service(request) is user
+    else:
+        with pytest.raises(HTTPException) as error:
+            await settings.authenticate_service(request)
+        assert error.value.status_code == expected
 
 
 def test_rejects_wrong_key_before_account_lookup(integration):
