@@ -25,6 +25,7 @@ from langchain.tools import tool
 
 from deerflow.config import get_app_config
 from deerflow.config.datalake_tools import RETIRED_DATALAKE_TOOL_NAMES
+from deerflow.config.tool_output_config import DATALAKE_RETRIEVE_OUTPUT_CHARS
 from deerflow.runtime.datalake_policy import ACCESS_HINT
 from deerflow.runtime.user_context import resolve_runtime_user_id
 from deerflow.tools.types import Runtime
@@ -46,7 +47,7 @@ _MAX_PROGRESS_ITEMS = 10
 _PROGRESS_CHAR_LIMIT = 1_200
 _MAX_THINKING_ITEMS = 4
 _THINKING_CHAR_LIMIT = 400
-_RETRIEVE_CHUNK_CHAR_LIMIT = 3_000
+_RETRIEVE_CHUNK_CHAR_LIMIT = 8_000
 _MAX_RETRIEVE_CHUNKS = 10
 
 # AppForge can return image-preview URLs whose paths contain Chinese document
@@ -603,16 +604,18 @@ def _safe_retrieve_json(value: dict[str, Any]) -> str:
     """Keep source-rich Retrieve results below the inline tool-output budget."""
 
     fitted = _normalize_image_preview_urls(deepcopy(value))
-    if _encoded_length(fitted) <= _OUTPUT_CHAR_LIMIT:
+    if _encoded_length(fitted) <= DATALAKE_RETRIEVE_OUTPUT_CHARS:
         return json.dumps(fitted, ensure_ascii=False, indent=2)
     fitted["truncated"] = True
     chunks = fitted.get("chunks")
     if isinstance(chunks, list):
         for chunk in chunks:
             if isinstance(chunk, dict):
-                chunk["content"] = str(chunk.get("content") or "")[:600]
-    while isinstance(fitted.get("chunks"), list) and _encoded_length(fitted) > _OUTPUT_CHAR_LIMIT:
+                chunk["content"] = str(chunk.get("content") or "")[:3_000]
+    while fitted.get("chunks") and _encoded_length(fitted) > DATALAKE_RETRIEVE_OUTPUT_CHARS:
         fitted["chunks"].pop()
+    if _encoded_length(fitted) > DATALAKE_RETRIEVE_OUTPUT_CHARS:
+        return json.dumps({"chunks": [], "truncated": True, "error": "retrieve_metadata_exceeds_budget"})
     return json.dumps(fitted, ensure_ascii=False, indent=2)
 
 

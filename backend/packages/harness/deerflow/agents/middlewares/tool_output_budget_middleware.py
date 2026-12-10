@@ -25,7 +25,7 @@ from langchain_core.messages import ToolMessage
 from langgraph.prebuilt.tool_node import ToolCallRequest
 from langgraph.types import Command
 
-from deerflow.config.tool_output_config import ToolOutputConfig
+from deerflow.config.tool_output_config import DATALAKE_RETRIEVE_OUTPUT_CHARS, ToolOutputConfig
 from deerflow.sandbox.sandbox_provider import get_sandbox_provider
 
 if TYPE_CHECKING:
@@ -567,6 +567,9 @@ def _budget_content(
     sandbox: Sandbox | None = None,
 ) -> str | None:
     """Apply budget to *content*. Returns ``None`` if no change needed."""
+    # Retrieve already fits its JSON envelope before returning it to the agent.
+    if len(content) <= _inline_retrieve_budget(tool_name, config):
+        return None
     threshold = config.tool_overrides.get(tool_name, config.externalize_min_chars)
     if threshold <= 0 and config.fallback_max_chars <= 0:
         return None
@@ -711,6 +714,12 @@ def _patch_tool_message(
     return msg.model_copy(update=update)
 
 
+def _inline_retrieve_budget(tool_name: str, config: ToolOutputConfig) -> int:
+    if tool_name == "datalake_smart_qa" and tool_name not in config.tool_overrides:
+        return DATALAKE_RETRIEVE_OUTPUT_CHARS
+    return -1
+
+
 def _effective_trigger(tool_name: str, config: ToolOutputConfig) -> int:
     """Smallest content length that could trigger budgeting for *tool_name*.
 
@@ -724,7 +733,7 @@ def _effective_trigger(tool_name: str, config: ToolOutputConfig) -> int:
         candidates.append(externalize)
     if config.fallback_max_chars > 0:
         candidates.append(config.fallback_max_chars)
-    return min(candidates) if candidates else -1
+    return max(min(candidates), _inline_retrieve_budget(tool_name, config)) if candidates else -1
 
 
 def _tool_message_over_budget(msg: ToolMessage, config: ToolOutputConfig) -> bool:

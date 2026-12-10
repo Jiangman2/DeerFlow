@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+DATALAKE_RETRIEVE_OUTPUT_CHARS = 50_000
+
 
 class ToolOutputConfig(BaseModel):
     """Config section for tool-result output budget enforcement.

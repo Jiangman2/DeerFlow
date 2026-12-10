@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, Request
 
-from app.gateway.auth.cnooc import platform_token_matches_user
+from app.gateway.auth.cnooc import hash_cnooc_platform_token, platform_token_matches_user
 from app.gateway.deps import get_local_provider
 
 CHAT_PATH = "/api/v1/integrations/digital-employees/chat"
@@ -33,6 +33,14 @@ async def authenticate_service(request: Request):
     token = os.getenv("DIGITAL_EMPLOYEE_DATALAKE_PLATFORM_TOKEN", "").strip()
     if not token:
         raise HTTPException(503, "Data Lake service credential is not configured")
-    if not platform_token_matches_user(user, token):
+    # A pin is provisioned only after Data Lake confirms the token owner.
+    # An absent setting preserves the existing browser-bound configuration.
+    pin = os.getenv("DIGITAL_EMPLOYEE_DATALAKE_VERIFIED_BINDING")
+    if pin is None:
+        matches = platform_token_matches_user(user, token)
+    else:
+        expected_pin = f"{owner}:{hash_cnooc_platform_token(token)}"
+        matches = hmac.compare_digest(pin.encode(), expected_pin.encode())
+    if not matches:
         raise HTTPException(403, "Data Lake service account binding failed")
     return user

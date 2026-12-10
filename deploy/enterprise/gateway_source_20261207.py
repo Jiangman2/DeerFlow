@@ -22,6 +22,10 @@ DIGITAL_SEAL = '507a1f1dc8705249078a09d00be15a847e151dcba57c9ff54dbe4676c18f2b70
 DIGITAL_ADDED = ('backend/app/gateway/digital_employee_chat_config.py', 'backend/app/gateway/routers/digital_employee_chat.py')
 
 
+RETRIEVE_MANIFEST = "release/procurement-stream-source-20261123/successors/retrieve-20261210/SOURCE.json"
+RETRIEVE_SEAL = "47d43bbe49b8a6fcc0b1749db0038450658ae39521df62bab869959c567e61eb"
+
+
 MCP_MANIFEST = "release/procurement-stream-source-20261123/successors/mcp-20261209/SOURCE.json"
 MCP_SEAL = "9356c76f557ad9762688fbbf283f418e5d771d8e9e8266960aadef285a269d36"
 
@@ -64,6 +68,7 @@ def _delta_view(read, manifest, seal, added, label, verify_all):
 
 
 def digital_view(read, *, verify_all=False):
+    read, _ = _delta_view(read, RETRIEVE_MANIFEST, RETRIEVE_SEAL, (), "RETRIEVE", verify_all)
     read, _ = _delta_view(read, MCP_MANIFEST, MCP_SEAL, (), "MCP", verify_all)
     return _delta_view(read, DIGITAL_MANIFEST, DIGITAL_SEAL, DIGITAL_ADDED, "DIGITAL", verify_all)
 

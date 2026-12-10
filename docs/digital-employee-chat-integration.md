@@ -8,10 +8,11 @@
 | DIGITAL_EMPLOYEE_CHAT_API_KEY | 业务系统专用 Bearer 密钥，至少 32 字符，使用 Secret |
 | DIGITAL_EMPLOYEE_CHAT_SERVICE_USER_ID | 专用 DeerFlow 账号的 UUID |
 | DIGITAL_EMPLOYEE_DATALAKE_PLATFORM_TOKEN | 已通过正式数据湖授权流程绑定到此账号的 Token，使用 Secret |
+| DIGITAL_EMPLOYEE_DATALAKE_VERIFIED_BINDING | 可选，完成数据湖身份核验后设置为服务账号 UUID、冒号和当前 Token 的 SHA-256 摘要 |
 | DIGITAL_EMPLOYEE_CHAT_ALLOWED_AGENT_IDS | 允许调用的已发布员工 name，以逗号分隔 |
 | DIGITAL_EMPLOYEE_CHAT_RUN_TIMEOUT_SECONDS | 同步等待时间，默认 600 秒，可设 30 至 600 秒 |
 
-Gateway 每次请求核对账号状态与正式库的 Token 哈希绑定，数据湖 Token 保存在服务端。此机器接口使用员工配置的模型，每轮请求关闭思考、规划和子智能体，启用数据湖工具。模型配置若强制开启思考，仍服从该模型限制。两项工具沿用各自的正式上游凭证。平台依据工具回执作答。服务账号应专用于此接入，勿与浏览器个人工作区共用。
+Gateway 每次请求检查服务账号状态。配置固定绑定后，接口使用服务端的 Token 并校验账号和摘要，浏览器重新授权不会改变该接口的绑定。数据湖换发 Token 时，管理员须先核验新 Token 对应的账号，再同时更新服务端 Token 和绑定值并滚动 Gateway。省略固定绑定配置时沿用账号当前的浏览器授权摘要。此机器接口使用员工配置的模型，每轮请求关闭思考、规划和子智能体，启用数据湖工具。模型配置若强制开启思考，仍服从该模型限制。两项工具沿用各自的正式上游凭证。平台依据工具回执作答。服务账号应专用于此接入，勿与浏览器个人工作区共用。
 
 请求示例（将 employee_id 替换为实际员工 name）：
 

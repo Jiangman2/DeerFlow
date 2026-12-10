@@ -317,6 +317,23 @@ def test_smart_qa_uses_retrieve_without_appforge_credentials():
     ]
 
 
+def test_smart_qa_long_chunks_reach_agent_within_retrieve_budget():
+    from langchain_core.messages import ToolMessage
+
+    from deerflow.agents.middlewares.tool_output_budget_middleware import _needs_budget
+    from deerflow.config.tool_output_config import ToolOutputConfig
+
+    app = _app_config(datalake_smart_qa={"project_id": "test", "document_store_ids": ["docs"]})
+    for count, expected_length in [(6, 8000), (7, 3000)]:
+        payload = {"retrieveChunks": [{"content": "井" * 8001} for _ in range(count)]}
+        result, _, _ = _invoke_with_retrieve(app, payload)
+        assert [len(chunk["content"]) for chunk in result["chunks"]] == [expected_length] * count
+        text = json.dumps(result, ensure_ascii=False, indent=2)
+        assert len(text) <= 50_000
+        msg = ToolMessage(content=text, name="datalake_smart_qa", tool_call_id="test")
+        assert not _needs_budget(msg, ToolOutputConfig())
+
+
 def test_smart_qa_retrieve_requires_project_and_document_store():
     import deerflow.community.appforge.tools as module
 
