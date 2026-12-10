@@ -1,0 +1,69 @@
+{
+  "backend/packages/harness/deerflow/agents/middlewares/datalake_source_middleware.py": {
+    "sha256": "0915cbcbed31f935da54b9249f993c7abfc700f93fda9adddf49024b28a01148",
+    "parent_sha256": "082968e3bad83bc0cdb31eec36404856c325858ad5b9f3070fea57e6b1bff5ae",
+    "restore_lines": [
+      [
+        64,
+        67,
+        [
+          "            \"工具可用性只取决于服务端授权，不以关键词或句式判断；示例不是触发条件或白名单。\"\n"
+        ]
+      ],
+      [
+        72,
+        74,
+        [
+          "            \"需要企业业务数据时使用 datalake_data_qa 或 datalake_smart_qa；\"\n",
+          "            \"权限未开启时直接提示用户：请先点击数据湖按钮开启权限。\"\n"
+        ]
+      ],
+      [
+        76,
+        77,
+        [
+          "            \"未授权时不得把企业查询转去外部来源。已授权却缺少工具属于配置/运行问题，不要声称用户没开权限。\"\n"
+        ]
+      ],
+      [
+        129,
+        130,
+        [
+          "                f\"当前可用工具：{'、'.join(available) if available else '无'}。\"\n"
+        ]
+      ],
+      [
+        131,
+        132,
+        [
+          "                \"需要企业数据时，仅在本轮已授权且工具可用时直接调用工具；\"\n",
+          "                \"未授权时用普通最终答复提示开启，不调用澄清工具。\"\n"
+        ]
+      ]
+    ]
+  },
+  "backend/tests/replay_provider.py": {
+    "sha256": "39095205f8ae6898731dfc089055ec4e16084d02453cb04540a0cb5ae4448898",
+    "parent_sha256": "72906148590069ecba621d74be25623acb82cb56e4ac5f6c2466694aafaa2e13",
+    "restore_lines": [
+      [
+        179,
+        190,
+        [
+          "    text = text.removesuffix(_LEGACY_DISABLED_DATALAKE_SUFFIX)\n"
+        ]
+      ]
+    ]
+  },
+  "backend/tests/test_datalake_model_routing.py": {
+    "sha256": "4106d18b7b44f86ba9962b5dbab488d690ece061ed3d35ee51bd7188d2d51691",
+    "parent_sha256": "df321740129692ae7c4996876e93444244e0ecccca4ae19fd71ca2f35a0316db",
+    "restore_lines": [
+      [
+        87,
+        104,
+        []
+      ]
+    ]
+  }
+}

@@ -87,6 +87,23 @@ def test_enabled_missing_tool_is_not_missing_permission():
     assert "工具配置或加载异常" in prompt
 
 
+def test_explicit_mcp_with_datalake_disabled():
+    req = request("请调用 xxsj-data-center 的 extract_data。", enabled=False)
+    req.messages = req.state["messages"]
+    req.tools += [{"name": "extract_data"}, {"name": "tool_search"}]
+    req.tool_call["name"] = "extract_data"
+    middleware = DataLakeSourceMiddleware()
+    prepared = middleware._prepare(req)
+    names = {t["name"] for t in prepared.tools}
+    assert {"extract_data", "tool_search"} <= names and not TOOLS & names
+    assert "本次可用数据湖工具：无" in prepared.messages[-1].content
+    assert "当前可用工具：无" not in prepared.messages[-1].content
+    assert middleware._blocked(req) is None
+    req.runtime.context["datalake_query_only"] = True
+    assert "extract_data" not in {t["name"] for t in middleware._prepare(req).tools}
+    assert "datalake_external_fallback_forbidden" in middleware._blocked(req).update["messages"][0].content
+
+
 def test_access_instructions_do_not_route_users_into_clarification_cards():
     from deerflow.agents.lead_agent.prompt import SYSTEM_PROMPT_TEMPLATE
     from deerflow.tools.builtins.clarification_tool import ask_clarification_tool

@@ -177,7 +177,17 @@ _LEGACY_DISABLED_DATALAKE_SUFFIX = (
 
 
 def _normalize_text(text: str) -> str:
-    text = text.removesuffix(_LEGACY_DISABLED_DATALAKE_SUFFIX)
+    current_disabled_suffix = (
+        "\n\n<current_datalake_access>"
+        "本次请求数据湖授权：未开启。本次可用数据湖工具：无。"
+        "历史回复中的权限及工具状态已过期；以本轮系统授权状态为准。"
+        "此状态仅覆盖数据湖工具。普通对话明确指定独立 MCP 时，按该服务的工具权限处理。"
+        "</current_datalake_access>"
+    )
+    for suffix in (_LEGACY_DISABLED_DATALAKE_SUFFIX, current_disabled_suffix):
+        if text.endswith(suffix):
+            text = text.removesuffix(suffix)
+            break
     text = _SYSTEM_REMINDER_RE.sub("", text)
     text = _EMPTY_ROLE_LINE_RE.sub("", text)
     text = _BOUNDARY_BEGIN_RE.sub("", text)
