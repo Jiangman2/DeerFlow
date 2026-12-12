@@ -6,6 +6,10 @@ import json
 import importlib.util
 from pathlib import Path
 
+_standards_spec = importlib.util.spec_from_file_location("standards_employee_knowledge_source_20261209", Path(__file__).with_name("standards_employee_knowledge_source_20261209.py"))
+standards = importlib.util.module_from_spec(_standards_spec)
+_standards_spec.loader.exec_module(standards)
+
 _spec = importlib.util.spec_from_file_location("procurement_review_source_20261118", Path(__file__).with_name("procurement_review_source_20261118.py"))
 procurement = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(procurement)
@@ -40,7 +44,7 @@ def historical_view(read):
     assert set(manifest["changes"]) == set(PATHS), "DATALAKE_COMBINED_SCOPE"
     parents = {}
     for path, row in manifest["changes"].items():
-        current = read(path)
+        current = standards.parent_source(path, read(path))
         assert digest(current) == row["current_sha256"], (path, "DATALAKE_COMBINED_CURRENT_CHANGED")
         parent = None if row["base_sha256"] is None else read(ARCHIVE + "baseline/" + path)
         assert (digest(parent) if parent is not None else None) == row["base_sha256"], (path, "DATALAKE_COMBINED_PARENT_CHANGED")
@@ -51,6 +55,6 @@ def historical_view(read):
     def projected(path):
         if path == MANIFEST or path in parents and parents[path] is None:
             raise KeyError(path)
-        return parents[path] if path in parents else read(path)
+        return parents[path] if path in parents else standards.parent_source(path, read(path))
 
     return projected, {"base_commit": BASE_COMMIT, "changed_paths_verified": len(parents), "production_acceptance_claimed": False}

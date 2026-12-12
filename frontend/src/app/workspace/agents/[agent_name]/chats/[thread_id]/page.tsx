@@ -29,6 +29,7 @@ import { TodoList } from "@/components/workspace/todo-list";
 import { TokenUsageIndicator } from "@/components/workspace/token-usage-indicator";
 import { useActiveGoal } from "@/components/workspace/use-active-goal";
 import { decodeAgentNameRouteParam, useAgent } from "@/core/agents";
+import { useEmployeeDefaultKnowledgeScope } from "@/core/agents/default-knowledge-scope";
 import { getAgentStarterPrompts } from "@/core/agents/starter-prompts";
 import { useBrowserControlEnabled } from "@/core/features";
 import { useI18n } from "@/core/i18n/hooks";
@@ -41,7 +42,11 @@ import {
 import { isHiddenFromUIMessage } from "@/core/messages/utils";
 import { useModels } from "@/core/models/hooks";
 import { useNotification } from "@/core/notification/hooks";
-import { useLocalSettings, useThreadSettings } from "@/core/settings";
+import {
+  type LocalSettings,
+  useLocalSettings,
+  useThreadSettings,
+} from "@/core/settings";
 import {
   useThreadMetadata,
   useThreadStream,
@@ -85,6 +90,18 @@ export default function AgentChatPage() {
   // it can flip immediately on submit without triggering eager history loads.
   const [isWelcomeMode, setIsWelcomeMode] = useState(isNewThread);
   const [settings, setSettings] = useThreadSettings(threadId);
+  const updateContext = useCallback(
+    (context: LocalSettings["context"]) => setSettings("context", context),
+    [setSettings],
+  );
+  const employeeKnowledge = useEmployeeDefaultKnowledgeScope({
+    agentName,
+    threadId,
+    isNewThread:
+      isNewThread && !isMock && env.NEXT_PUBLIC_STATIC_WEBSITE_ONLY !== "true",
+    context: settings.context,
+    onContextChange: updateContext,
+  });
   const [localSettings, setLocalSettings] = useLocalSettings();
   const { enabled: browserControlEnabled } = useBrowserControlEnabled();
   const { tokenUsageEnabled } = useModels();
@@ -117,13 +134,14 @@ export default function AgentChatPage() {
   } = useThreadStream({
     threadId: isNewThread ? undefined : threadId,
     displayThreadId: threadId,
-    context: { ...settings.context, agent_name: agentName },
+    context: { ...employeeKnowledge.context, agent_name: agentName },
     isMock,
     onSend: () => {
       setIsWelcomeMode(false);
     },
     onStart: (createdThreadId) => {
       createdThreadIdRef.current = createdThreadId;
+      employeeKnowledge.retainSelection(createdThreadId);
       // Keep the official DeerFlow lifecycle used by ordinary chats. A
       // Next.js RSC navigation while the first Agent stream is being created
       // can remount the SDK transport and strand the page on a 404 poll.
@@ -261,7 +279,7 @@ export default function AgentChatPage() {
     <ThreadContext.Provider value={{ thread, isMock }}>
       <SidecarProvider
         parentThreadId={threadId}
-        context={{ ...settings.context, agent_name: agentName }}
+        context={{ ...employeeKnowledge.context, agent_name: agentName }}
         isMock={isMock}
       >
         <ChatBox
@@ -422,7 +440,7 @@ export default function AgentChatPage() {
                           ? "streaming"
                           : "ready"
                     }
-                    context={settings.context}
+                    context={employeeKnowledge.context}
                     extraHeader={undefined}
                     dataLakeDisabled={
                       env.NEXT_PUBLIC_STATIC_WEBSITE_ONLY === "true" ||
@@ -431,13 +449,12 @@ export default function AgentChatPage() {
                     }
                     disabled={
                       env.NEXT_PUBLIC_STATIC_WEBSITE_ONLY === "true" ||
+                      employeeKnowledge.isLoading ||
                       isUploading ||
                       hasOpenHumanInputCard ||
                       (!isNewThread && isHistoryLoading)
                     }
-                    onContextChange={(context) =>
-                      setSettings("context", context)
-                    }
+                    onContextChange={employeeKnowledge.onContextChange}
                     onGoalChange={setLocalGoal}
                     onSubmit={handleSubmit}
                     onStop={handleStop}

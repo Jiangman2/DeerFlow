@@ -91,6 +91,57 @@ test.describe("Agent chat", () => {
     await expect(textarea).toBeVisible({ timeout: 15_000 });
   });
 
+  test("a standards employee submits the default knowledge base and honors removal", async ({
+    page,
+  }) => {
+    const agent = { ...CHINESE_AGENT, name: "标准知识问答专家" };
+    const knowledgeBase = {
+      id: "56309b32-423d-483d-b2d7-56ba5d157fc0",
+      name: "标准数据库",
+      access_tenant_id: "20000",
+    };
+    mockLangGraphAPI(page, { agents: [agent] });
+    await page.route("**/api/weknora/knowledge-bases", (route) =>
+      route.fulfill({ json: { items: [knowledgeBase], total: 1 } }),
+    );
+    await page.goto(
+      `/workspace/agents/${encodeURIComponent(agent.name)}/chats/new`,
+    );
+
+    const chip = page.getByTestId(
+      `knowledge-scope-chip-kb-${knowledgeBase.id}`,
+    );
+    await expect(chip).toBeVisible({ timeout: 20_000 });
+    const send = async (message: string) => {
+      await page
+        .locator(".cnooc-composer-input textarea:visible")
+        .fill(message);
+      const [request] = await Promise.all([
+        page.waitForRequest(
+          (req) =>
+            req.method() === "POST" && req.url().includes("/runs/stream"),
+        ),
+        page.locator(".cnooc-submit:visible").click(),
+      ]);
+      return request.postDataJSON() as { context: Record<string, unknown> };
+    };
+    const firstRun = await send("查询标准资料");
+    expect(firstRun.context).toMatchObject({
+      agent_name: agent.name,
+      weknora_knowledge_base_ids: [knowledgeBase.id],
+      weknora_scope_items: [{ id: knowledgeBase.id, tenant_id: "20000" }],
+    });
+
+    await expect(
+      page.getByText("Hello from DeerFlow!", { exact: true }),
+    ).toBeVisible();
+    await chip.getByRole("button", { name: "移除标准数据库" }).click();
+    await expect(chip).toHaveCount(0);
+    const secondRun = await send("继续说明");
+    expect(secondRun.context.weknora_knowledge_base_ids).toEqual([]);
+    expect(secondRun.context.weknora_scope_items).toEqual([]);
+  });
+
   test("agent chat page shows agent badge", async ({ page }) => {
     mockLangGraphAPI(page, { agents: MOCK_AGENTS });
 
